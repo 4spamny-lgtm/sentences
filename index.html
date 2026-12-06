@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ko">
 <head>
     <meta charset="UTF-8">
@@ -2586,7 +2586,8 @@ function buildScramblePool() {
     if (originalWords.length === 0) return;
 
     let indices = originalWords.map((_, i) => i);
-    shuffleInPlace(indices);
+    // 단어 카드는 대소문자 및 문장부호와 관계없이 알파벳 순으로 배치
+    indices.sort((a, b) => originalWords[a].localeCompare(originalWords[b], 'en', { sensitivity: 'base', ignorePunctuation: true }) || a - b);
 
     indices.forEach((wordIndex, displayIndex) => {
         const word = originalWords[wordIndex];
@@ -3149,6 +3150,10 @@ function importErrorLogCSV(text) {
    ========================================================= */
 function showFirstLetterHint() {
     const hintBox = $('hint-display');
+    if (hintBox.style.display === 'block') {
+        hintBox.style.display = 'none';
+        return;
+    }
     const maskedArray = originalWords.map(word => {
         if (word.length <= 1) return word;
         let baseWord = word, punc = '';
