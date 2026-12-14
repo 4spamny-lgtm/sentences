@@ -603,7 +603,25 @@
             .korean-text.len-xl { font-size: 15px; max-height: 40vh; }
             .track-grid { grid-template-columns: 1fr; }
         }
-    </style>
+    
+/* CSV sentence practice */
+.track-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.track-card.practice{background:#f3f8fc;border-color:#c9dced}
+#sentence-practice-card[hidden]{display:none!important}
+#sentence-practice-card{padding:16px;margin-bottom:0;display:flex;flex-direction:column;gap:9px;height:calc(100dvh - 128px);min-height:380px}
+.sp-head,.sp-tools,.sp-pad-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.sp-head h2,.sp-pad-head h3{margin:0;flex:1}.sp-tools select,.sp-tools input{font:inherit;font-size:12px;border:1px solid var(--border-color);border-radius:6px;padding:6px;background:white;min-width:0}.sp-tools input[type=search]{flex:1;min-width:105px}
+.sp-tools label{font-size:12px;color:var(--text-muted);white-space:nowrap}.sp-list{flex:1 1 65%;min-height:75px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--border-color);border-radius:8px}.sp-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:9px;align-items:center;padding:9px 10px;border-bottom:1px solid var(--border-color)}.sp-row:last-child{border-bottom:0}.sp-num,.sp-ko,.sp-count{font-size:12px;color:var(--text-muted)}.sp-en{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.sp-ko{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:3px}.sp-actions{display:flex;align-items:center;gap:6px}.sp-count{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}.sp-count.met{color:#25834e;font-weight:700}.sp-audio{padding:2px 5px;font-size:12px;background:transparent;color:var(--primary-color);vertical-align:baseline}.sp-grip{height:12px;flex:none;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center}.sp-grip:after{content:'';width:46px;height:4px;background:#cbd5e0;border-radius:5px}.sp-pad{flex:0 0 29%;min-height:100px;display:flex;flex-direction:column;gap:5px}.sp-pad textarea{flex:1;min-height:65px;height:auto;margin:0;resize:none;font-size:15px}.sp-pad-head button{padding:5px 10px;font-size:12px}body.sp-open{padding-top:12px;padding-bottom:8px}body.sp-open .subtitle{margin-bottom:10px}body.sp-open #sentence-practice-card{height:calc(100dvh - 100px)}
+@media(max-width:640px){.track-grid{grid-template-columns:1fr}#sentence-practice-card{padding:9px}.sp-row{padding:7px 5px;grid-template-columns:23px minmax(0,1fr) auto;gap:5px}.sp-actions{gap:4px;flex-direction:column}.sp-count{text-align:center}.sp-en{font-size:14px}.sp-ko{font-size:11px}.sp-tools{gap:4px}.sp-tools select{max-width:155px}body.sp-open #sentence-practice-card{height:calc(100dvh - 112px)}}
+
+
+.study-setup-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}.study-setup-head>.label-small{margin:0}.study-order{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)}.study-order .seg{padding:3px;gap:2px}.study-order .seg label{padding:5px 9px;font-size:12px}.study-order .seg label:focus-within{outline:2px solid var(--primary-color)}.study-order .seg input{display:block;position:absolute;opacity:0;width:1px;height:1px}
+
+/* Align the three study-mode buttons at the card bottoms. */
+.track-grid .track-card{display:flex;flex-direction:column;align-items:stretch;}
+.track-grid .track-card .action-row{margin-top:auto;margin-bottom:0;}
+.track-grid .track-card .action-row button{min-height:40px;}
+</style>
 </head>
 <body>
 
@@ -617,11 +635,46 @@
     <div class="card" id="setup-card">
         <h2>⚙️ 학습 설정</h2>
 
+        <!-- 학습 방식 · 출제 순서 -->
+        <div class="setup-block first">
+            <div class="study-setup-head">
+                <label class="label-small">🎯 학습 방식 선택</label>
+                <div class="study-order"><span>출제 순서</span>
+            <div class="seg" id="order-seg">
+                <label class="on"><input type="radio" name="quiz-order" value="random" checked onchange="setQuizOrder(this)">🔀 랜덤</label>
+                <label><input type="radio" name="quiz-order" value="sequential" onchange="setQuizOrder(this)">🔢 순서대로</label>
+            </div>
+                </div>
+            </div>
+            <div class="track-grid">
+                <div class="track-card">
+                    <h3>🗂️ 문장 훈련</h3>
+                    <p class="desc">플래시카드 · 단어 클릭 · 실시간 타이핑. 정답 문장을 정확히 익히는 반복 훈련입니다.</p>
+                    <div class="action-row">
+                        <button class="btn-primary" onclick="startStudy('data', 'drill')">문장 훈련 시작</button>
+                    </div>
+                </div>
+                <div class="track-card free">
+                    <h3>✍️ 자유작문형</h3>
+                    <p class="desc">한글만 보고 내 문장을 먼저 씁니다. 문단도 입력할 수 있고, AI 첨삭 프롬프트를 만들어 줍니다.</p>
+                    <div class="action-row">
+                        <button class="btn-purple" onclick="startStudy('data', 'free')">자유작문 시작</button>
+                    </div>
+                </div>
+                <div class="track-card practice">
+                    <h3>✍ 문장 연습</h3>
+                    <p class="desc">CSV 문장을 한눈에 보며 반복해서 쓰고, Pass로 연습 횟수를 기록합니다.</p>
+                    <div class="action-row"><button class="btn-primary" onclick="openSentencePractice()">문장 연습 시작</button></div>
+                </div>
+            </div>
+
+        </div>
+
         <!-- (0) 이어서 하기 — renderResumeBox()가 채운다 -->
         <div id="resume-box" style="display:none;"></div>
 
         <!-- (1) 파일 가져오기 · 문장 데이터 -->
-        <div class="setup-block first">
+        <div class="setup-block">
             <label class="label-small">📁 파일 가져오기 · 문장 데이터</label>
             <div class="filebox">
                 <input type="file" id="csv-file" accept=".csv,.txt" style="font-size: 14px;">
@@ -638,8 +691,8 @@
 그는 어제 학교에 갔다,He went to school yesterday.
 오늘 날씨가 정말 좋다,The weather is really nice today.</textarea>
 
-            <div class="setup-block" id="sentence-editor" style="margin-top:12px; padding-top:14px;">
-                <label class="label-small">✏️ 저장된 문장 수정 · 추가 · 삭제</label>
+            <details class="setup-block" id="sentence-editor" style="margin-top:12px; padding-top:14px; margin-bottom:12px;">
+                <summary class="label-small" style="cursor:pointer; display:list-item;">✏️ 저장된 문장 수정 · 추가 · 삭제</summary>
                 <p class="desc">CSV를 다시 업로드하지 않아도 수정할 수 있습니다. 수정 내용은 이 브라우저에 자동 저장됩니다.</p>
                 <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
                     <select id="edit-sentence-select" onchange="showSentenceEditor()" style="flex:1;min-width:160px;max-width:100%;padding:9px;border:1px solid var(--border-color);border-radius:7px;"></select>
@@ -663,44 +716,12 @@
                     <button class="btn-ghost btn-mini" onclick="exportEditedSentences()">⬇ 수정본 CSV 다운로드</button>
                 </div>
                 <p class="desc" id="edit-status" style="margin:0;" aria-live="polite"></p>
-            </div>
+            </details>
 
             <div class="row-between" style="margin-bottom: 0;">
                 <span class="desc" id="autosave-info" style="margin:0;">입력한 문장은 이 브라우저에 자동 저장됩니다.</span>
                 <button class="btn-ghost btn-mini" onclick="resetDataInput()">예시 문장으로 되돌리기</button>
             </div>
-        </div>
-
-        <!-- (2) 학습 방식 -->
-        <div class="setup-block">
-            <label class="label-small">🎯 학습 방식 선택</label>
-            <div class="track-grid">
-                <div class="track-card">
-                    <h3>🗂️ 문장 훈련</h3>
-                    <p class="desc">플래시카드 · 단어 클릭 · 실시간 타이핑. 정답 문장을 정확히 익히는 반복 훈련입니다.</p>
-                    <div class="action-row">
-                        <button class="btn-primary" onclick="startStudy('data', 'drill')">문장 훈련 시작</button>
-                    </div>
-                </div>
-                <div class="track-card free">
-                    <h3>✍️ 자유작문형</h3>
-                    <p class="desc">한글만 보고 내 문장을 먼저 씁니다. 문단도 입력할 수 있고, AI 첨삭 프롬프트를 만들어 줍니다.</p>
-                    <div class="action-row">
-                        <button class="btn-purple" onclick="startStudy('data', 'free')">자유작문 시작</button>
-                    </div>
-                </div>
-            </div>
-
-        </div>
-
-        <!-- (3) 출제 순서 -->
-        <div class="setup-block">
-            <label class="label-small">📑 출제 순서</label>
-            <div class="seg" id="order-seg">
-                <label class="on"><input type="radio" name="quiz-order" value="random" checked onchange="setQuizOrder(this)">🔀 랜덤</label>
-                <label><input type="radio" name="quiz-order" value="sequential" onchange="setQuizOrder(this)">🔢 순서대로</label>
-            </div>
-            <p class="desc" id="order-desc" style="margin: 8px 0 0;">파일에 적힌 순서를 무시하고 매번 섞어서 출제합니다.</p>
         </div>
 
         <!-- (4) 음성 재생 언어 -->
@@ -850,6 +871,22 @@
 
         <div class="note">로그가 10건 미만이면 통계가 아니라 점괘가 됩니다. 같은 데이터로 두 번 분석해서 겹치는 진단만 믿는 편이 안전합니다.</div>
     </div>
+
+
+<div class="card" id="sentence-practice-card" hidden>
+ <div class="sp-head"><h2>문장 연습</h2><span class="count-badge" id="sp-total"></span><button class="btn-ghost btn-mini" onclick="goHome()">홈</button></div>
+ <div class="sp-tools">
+ <select id="sp-order" aria-label="정렬" onchange="spSort()"><option value="sequential">순서대로</option><option value="random">랜덤</option><option value="least">횟수 적은 순</option></select>
+ <button class="btn-ghost btn-mini" onclick="spShuffle()">↻ 섞기</button>
+ <select id="sp-lang" aria-label="표시 언어" onchange="spRender()"><option value="both">원문 + 한글</option><option value="en">원문만</option><option value="ko">한글만</option></select>
+ <label>목표 <select id="sp-target" onchange="spTarget()"><option value="3">3회</option><option value="5">5회</option><option value="10">10회</option><option value="0">없음</option></select></label>
+ <select id="sp-filter" aria-label="연습 횟수 필터" onchange="spRender()"><option value="all">전체</option><option value="remaining">목표 미달성</option><option value="done">목표 달성</option></select>
+ <input id="sp-search" type="search" placeholder="문장 검색" oninput="spRender()">
+ </div>
+ <div class="sp-list" id="sp-list"></div>
+ <div class="sp-grip" id="sp-grip" role="separator" aria-label="연습장 높이 조절" aria-orientation="horizontal" tabindex="0"></div>
+ <div class="sp-pad" id="sp-pad-wrap"><div class="sp-pad-head"><h3>Writing pad</h3><button class="btn-ghost btn-mini" id="sp-undo" onclick="spUndo()" disabled>Pass 취소</button><button class="btn-ghost btn-mini" onclick="spClear()">Clear</button></div><textarea id="sp-pad" spellcheck="false" autocorrect="off" autocapitalize="off" autocomplete="off" placeholder="위의 문장들을 반복해서 써 보세요…" oninput="spSavePad()"></textarea></div>
+</div>
 
     <!-- ============ 3. 학습 화면 ============ -->
     <div class="card" id="study-card" style="display: none;">
@@ -2212,9 +2249,6 @@ function setQuizOrder(radio) {
     store.set('eng_coach_order', quizOrder);
     [...document.querySelectorAll('#order-seg label')]
         .forEach(l => l.classList.toggle('on', l.querySelector('input').value === quizOrder));
-    $('order-desc').innerText = quizOrder === 'random'
-        ? '파일에 적힌 순서를 무시하고 매번 섞어서 출제합니다.'
-        : '파일에 적힌 위에서 아래 순서 그대로 출제합니다. 이어서 공부하기 좋습니다.';
 }
 
 function startStudy(source = 'data', track = 'drill') {
@@ -3650,6 +3684,8 @@ function exportSessionCSV() {
 }
 
 function returnToSetup() {
+    $('sentence-practice-card').hidden = true;
+    document.body.classList.remove('sp-open');
     $('study-card').style.display = 'none';
     $('setup-card').style.display = 'block';
     $('favorites-card').style.display = 'block';
@@ -4149,6 +4185,45 @@ if (navigator.storage && navigator.storage.persist) {
         .then(already => already ? true : navigator.storage.persist())
         .catch(() => {});
 }
+
+// Independent CSV practice; does not change quiz or free-writing progress.
+let spRows=[], spOrder=[], spCounts={}, spUndoStack=[], spPadKey='';
+const SP_COUNTS='sw_sentence_practice_counts_v1';
+function openSentencePractice(){
+ const data=parseDataText($('data-input').value.trim());
+ if(!data.length){alert('연습할 CSV 문장을 먼저 입력해 주세요.');return;}
+ const occurrences=new Map();
+ spRows=data.map((q,i)=>{const base=JSON.stringify([q.ko,q.en]);const n=occurrences.get(base)||0;occurrences.set(base,n+1);return {...q,key:JSON.stringify([base,n]),number:i+1};});
+ spCounts=store.json(SP_COUNTS,'{}'); if(!spCounts||typeof spCounts!=='object'||Array.isArray(spCounts))spCounts={};
+ spUndoStack=[]; spPadKey='sw_sentence_practice_pad_'+fingerprintOf(data,'data');
+ $('sp-pad').value=store.get(spPadKey)||'';
+ $('sp-target').value=store.get('sw_sentence_practice_target')||'5';
+ if(!$('sp-target').value)$('sp-target').value='5';
+ $('sp-order').value=quizOrder==='sequential'?'sequential':'random';
+ $('sp-lang').value='both';$('sp-filter').value='all';$('sp-search').value='';
+ ['setup-card','favorites-card','phrase-library-card','errorlog-card','study-card','complete-card'].forEach(id=>$(id).style.display='none');
+ $('sentence-practice-card').hidden=false;document.body.classList.add('sp-open');
+ $('sp-list').scrollTop=0;spSort();window.scrollTo(0,0);
+}
+function spCount(i){return Math.max(0,Number(spCounts[spRows[i].key])||0);}
+function spSort(){spOrder=spRows.map((_,i)=>i);const mode=$('sp-order').value;if(mode==='random')shuffleInPlace(spOrder);if(mode==='least')spOrder.sort((a,b)=>spCount(a)-spCount(b)||a-b);spRender();$('sp-list').scrollTop=0;}
+function spShuffle(){$('sp-order').value='random';spSort();}
+function spTarget(){store.set('sw_sentence_practice_target',$('sp-target').value);if(!$('sp-target').value||$('sp-target').value==='0')$('sp-filter').value='all';spRender();}
+function spRender(){
+ const target=Number($('sp-target').value),lang=$('sp-lang').value,filter=$('sp-filter').value,query=$('sp-search').value.trim().toLowerCase();
+ const list=$('sp-list'),scroll=list.scrollTop;
+ const visible=spOrder.filter(i=>{const q=spRows[i],met=target>0&&spCount(i)>=target;return (filter==='all'||filter==='remaining'&&!met||filter==='done'&&met)&&(!query||(q.ko+' '+q.en).toLowerCase().includes(query));});
+ $('sp-total').textContent=visible.length+' / '+spRows.length+'개';
+ list.innerHTML=visible.map(i=>{const q=spRows[i],count=spCount(i),met=target>0&&count>=target;return `<div class="sp-row"><span class="sp-num">${q.number}</span><div>${lang!=='ko'?`<div class="sp-en">${escapeHtml(q.enDisplay||q.en)} <button class="sp-audio" aria-label="문장 듣기" onclick="spListen(${i})">🔊</button></div>`:''}${lang!=='en'?`<div class="sp-ko">${escapeHtml(q.ko)}</div>`:''}</div><div class="sp-actions"><span class="sp-count ${met?'met':''}">${met?'✓ ':''}${count}${target?'/'+target:''}회</span><button class="btn-ghost btn-mini" onclick="spPass(${i})">Pass</button></div></div>`;}).join('')||'<div class="library-empty">표시할 문장이 없습니다.</div>';
+ list.scrollTop=scroll;$('sp-undo').disabled=!spUndoStack.length;
+}
+function spListen(i){speak(spRows[i].en,$('quiz-language').value);}
+function spPass(i){const key=spRows[i].key;spUndoStack.push({key,old:spCount(i)});spCounts[key]=spCount(i)+1;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
+function spUndo(){const item=spUndoStack.pop();if(!item)return;spCounts[item.key]=item.old;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
+function spSavePad(){if(spPadKey)store.set(spPadKey,$('sp-pad').value);}
+function spClear(){if($('sp-pad').value&&!confirm('연습장 내용을 지울까요?'))return;$('sp-pad').value='';spSavePad();}
+(function(){const grip=$('sp-grip'),pad=$('sp-pad-wrap');let y=0,h=0;function resize(n){const max=Math.max(100,$('sentence-practice-card').clientHeight-180);pad.style.flexBasis=Math.min(max,Math.max(100,n))+'px';}grip.addEventListener('pointerdown',e=>{y=e.clientY;h=pad.getBoundingClientRect().height;grip.setPointerCapture(e.pointerId);});grip.addEventListener('pointermove',e=>{if(grip.hasPointerCapture(e.pointerId))resize(h+y-e.clientY);});grip.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();resize(pad.getBoundingClientRect().height+(e.key==='ArrowUp'?15:-15));}});})();
+
 </script>
 
 </body>
