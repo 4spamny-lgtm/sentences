@@ -630,7 +630,7 @@
 .english-portal-heading h1{margin-bottom:0}
 
 .sw-library{padding:14px;border:1px solid var(--border-color);border-radius:12px;margin:14px 0 18px;background:var(--card-bg,#fff)}
-.sw-library h3{margin:0 0 8px;font-size:16px}.sw-lib-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:8px 0 14px}.sw-lib-row{border:1px solid var(--border-color);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}.sw-lib-row.active{border-color:#3182ce;box-shadow:0 0 0 1px #3182ce}.sw-lib-row strong{overflow-wrap:anywhere;font-size:14px}.sw-lib-actions{display:flex;gap:6px;flex-wrap:wrap}.sw-lib-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.sw-lib-range input{width:80px;padding:6px;border:1px solid var(--border-color);border-radius:6px;font:inherit}.sw-lib-status{min-height:1.3em}.sw-lib-section{font-size:13px;font-weight:600;margin-top:10px}.sw-lib-active{padding:10px;border-radius:8px;background:var(--bg-color,#f5f7fa);overflow-wrap:anywhere}
+.sw-library h3{margin:0;font-size:15px}.sw-lib-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.sw-lib-select{display:block;width:100%;min-width:0;padding:8px 10px;border:1px solid var(--border-color);border-radius:7px;background:var(--card-bg,#fff);color:inherit;font:inherit}.sw-lib-progress{display:flex;align-items:center;gap:10px;margin-top:8px}.sw-lib-progress progress{flex:1;min-width:0;height:6px;accent-color:#3182ce}.sw-lib-progress .desc{white-space:nowrap;margin:0}.sw-lib-status:empty{display:none}.sw-lib-status{font-size:12px;margin:4px 0 0}.sw-lib-manage{margin-top:8px;max-height:360px;overflow:auto}.sw-lib-manage[hidden]{display:none!important}.sw-lib-manage .sw-lib-list{grid-template-columns:1fr}.sw-lib-manage .sw-lib-row{flex-direction:row;align-items:center;flex-wrap:wrap;padding:7px 9px}.sw-lib-manage .sw-lib-actions{margin-left:auto}.sw-library .sw-lib-range{margin-top:8px}.sw-library .sw-lib-active{padding:8px 10px}.sw-library{padding:12px;margin:10px 0 14px}.sw-lib-status:not(:empty){min-height:0}.sw-lib-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;margin:8px 0 14px}.sw-lib-row{border:1px solid var(--border-color);border-radius:9px;padding:10px;display:flex;flex-direction:column;gap:6px;min-width:0}.sw-lib-row.active{border-color:#3182ce;box-shadow:0 0 0 1px #3182ce}.sw-lib-row strong{overflow-wrap:anywhere;font-size:14px}.sw-lib-actions{display:flex;gap:6px;flex-wrap:wrap}.sw-lib-range{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.sw-lib-range input{width:80px;padding:6px;border:1px solid var(--border-color);border-radius:6px;font:inherit}.sw-lib-status{min-height:1.3em}.sw-lib-section{font-size:13px;font-weight:600;margin-top:10px}.sw-lib-active{padding:10px;border-radius:8px;background:var(--bg-color,#f5f7fa);overflow-wrap:anywhere}
 </style>
 <style>
 .sw-jk{margin:10px 0;border:1px solid var(--border-color);border-radius:10px;padding:9px;background:#f5f7fb}.sw-jk summary{cursor:pointer;font-weight:600;color:var(--primary-color);font-size:14px}.sw-jk-row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.sw-jk-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.sw-jk button{min-width:0;padding:6px 8px;min-height:34px;border:1px solid var(--border-color);background:white;color:var(--text-color);font-size:14px}.sw-jk-grid button{padding:5px 0;font-size:17px;font-weight:400}.sw-jk button.active{background:var(--primary-color);color:white}.sw-jk p{font-size:12px;color:var(--text-muted);margin:5px 0}.sw-jk[hidden]{display:none!important}@media(max-width:480px){.sw-jk-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.sw-jk-grid button{min-height:36px}}
@@ -657,13 +657,13 @@
         <h2>⚙️ 학습 설정</h2>
 
         <section class="sw-library" aria-label="학습자료 라이브러리">
-          <h3>📚 학습자료 라이브러리</h3>
-          <div class="sw-lib-active"><strong id="lib-active">현재 문장 데이터</strong><div id="lib-status" class="desc sw-lib-status" aria-live="polite"></div>
-          <div class="sw-lib-range"><label for="lib-from">학습 범위</label><input id="lib-from" type="number" min="1" value="1" aria-label="시작 문장"><span>~</span><input id="lib-to" type="number" min="1" value="1" aria-label="종료 문장"><button type="button" class="btn-ghost btn-mini" id="lib-all">전체</button><span class="desc" id="lib-range-info"></span></div></div>
-          <div class="sw-lib-section">기본 학습자료</div><div id="lib-builtins" class="sw-lib-list"><span class="desc">불러오는 중…</span></div>
+          <div class="sw-lib-head"><h3>📚 학습자료</h3><button type="button" class="btn-ghost btn-mini" id="lib-manage-toggle" aria-expanded="false" aria-controls="lib-manage">자료 관리 ▾</button></div>
+          <div class="sw-lib-active"><select id="lib-select" class="sw-lib-select" aria-label="학습자료 선택"><option value="">현재 문장 데이터</option></select><div id="lib-status" class="desc sw-lib-status" aria-live="polite"></div>
+          <div class="sw-lib-range"><label for="lib-from">학습 범위</label><input id="lib-from" type="number" min="1" value="1" aria-label="시작 문장"><span>~</span><input id="lib-to" type="number" min="1" value="1" aria-label="종료 문장"><button type="button" class="btn-ghost btn-mini" id="lib-all">전체</button><span class="desc" id="lib-range-info"></span></div><div class="sw-lib-progress"><progress id="lib-progress" max="1" value="0" aria-label="학습 완료 문장 수"></progress><span class="desc" id="lib-progress-text">0 / 0 완료</span></div></div>
+          <div id="lib-manage" class="sw-lib-manage" hidden><div class="sw-lib-section">기본 학습자료</div><div id="lib-builtins" class="sw-lib-list"><span class="desc">불러오는 중…</span></div>
           <div class="row-between"><span class="sw-lib-section">내 학습자료</span><button class="btn-ghost btn-mini" id="lib-add">＋ CSV 추가</button></div><div id="lib-custom" class="sw-lib-list"></div>
           <div class="sw-lib-actions"><button class="btn-ghost btn-mini" id="lib-copy">현재 문장 별도 보관</button><button class="btn-ghost btn-mini" id="lib-paste">CSV 붙여넣기 등록</button></div>
-          <p class="desc">기본 원본은 변경되지 않습니다. 수정 내용은 이 기기에 개인 수정본으로 저장됩니다. 학습 범위는 문장 훈련·자유작문·문장 연습에 적용됩니다.</p>
+          <p class="desc">기본 원본은 변경되지 않습니다. 수정 내용은 이 기기에 개인 수정본으로 저장됩니다. 학습 범위는 문장 훈련·자유작문·문장 연습에 적용됩니다.</p></div>
         </section>
         <!-- 학습 방식 · 출제 순서 -->
         <div class="setup-block first">
@@ -4468,7 +4468,13 @@ function libFlush(){
 function libRender(){
  if(!libReady)return;
  const entry=libEntry(libActive), rows=parseDataText($('data-input').value), count=rows.length;
- $('lib-active').textContent=(entry?entry.title:currentCsvName||'현재 문장 데이터')+' · '+count+'문장';
+ const select=$('lib-select');select.replaceChildren();
+ const option=(parent,value,label)=>{const o=document.createElement('option');o.value=value;o.textContent=label;parent.append(o);};
+ if(!entry)option(select,'', (currentCsvName||'학습자료 선택')+(count?' · '+count+'문장':''));
+ for(const [label,entries] of [['기본 학습자료',libBuiltins||[]],['내 학습자료',libList()]]){if(!entries.length)continue;const group=document.createElement('optgroup');group.label=label;for(const e of entries){const m=libMeta(e.id);option(group,e.id,e.title+' · '+(m.count??e.count)+'문장');}select.append(group);}
+ const addGroup=document.createElement('optgroup');addGroup.label='자료 추가';option(addGroup,'__add_csv__','＋ CSV 추가');select.append(addGroup);select.value=entry?entry.id:'';select.disabled=!!libBusy;
+ const fp=count?fingerprintOf(rows,'data'):null,done=fp?libRead(STUDY_LANG,LIB_DONE+fp,[]):[],completed=Math.min(count,Array.isArray(done)?new Set(done.filter(i=>Number.isInteger(i)&&i>=0&&i<count)).size:0);
+ $('lib-progress').max=Math.max(1,count);$('lib-progress').value=completed;$('lib-progress-text').textContent=completed+' / '+count+' 완료';
  const a=$('lib-from'),b=$('lib-to');a.max=b.max=Math.max(1,count);a.value=libRange?Math.min(count||1,libRange.from):1;b.value=libRange?Math.min(count||1,libRange.to):Math.max(1,count);
  a.disabled=b.disabled=$('lib-all').disabled=!count;
  $('lib-range-info').textContent=libSlice(rows).length+'문장 출제';
@@ -4490,7 +4496,7 @@ async function libSelect(id,skipFlush=false){
  if(original){if(!e.path)throw Error('자료 없음');const res=await fetch(new URL('data/'+e.path,location.href));if(!res.ok)throw Error('HTTP '+res.status);raw=await res.text();}
  const rows=parseDataText(raw);if((!rows.length&&original)||wrongRoom(rows))throw Error('자료 형식 또는 언어 오류');
  const m=libMeta(id);const fp=fingerprintOf(rows,'data');libSet(STUDY_LANG,LIB_META+id,JSON.stringify({...m,fp,count:rows.length,rawSnapshot:original?hashText(raw):m.rawSnapshot}));libSet(STUDY_LANG,DATA_KEY,raw);libSet(STUDY_LANG,LIB_ACTIVE,id);
- libActive=id;libRange=m.range||null;currentCsvName=e.title;$('data-input').value=raw;rememberCsvFilename(fp,e.title);libRangeChanged(false);refreshSentenceEditor();$('loaded-info').textContent=e.title+' · '+rows.length+'개 문장';$('lib-status').textContent='학습자료를 선택했습니다.';return true;
+ libActive=id;libRange=m.range||null;currentCsvName=e.title;$('data-input').value=raw;rememberCsvFilename(fp,e.title);libRangeChanged(false);refreshSentenceEditor();$('loaded-info').textContent=e.title+' · '+rows.length+'개 문장';$('lib-status').textContent='';return true;
  }catch(e){$('lib-status').textContent='자료를 불러오지 못했습니다. 데이터 폴더와 브라우저 저장 공간을 확인하세요.';return false;}finally{libBusy=false;libRender();}
 }
 async function libRegister(raw,name,parsed){try{if(libActive||store.get(DATA_KEY))libFlush();const e=libAddForLanguage(STUDY_LANG,raw,name,parsed,false);await libSelect(e.id,true);}catch(e){alert('CSV 저장에 실패했습니다. 저장 공간을 확인하세요.');}}
@@ -4518,6 +4524,8 @@ async function libInit(){
  else{libActive=null;libRange=null;const raw=store.get(DATA_KEY);if(raw&&parseDataText(raw).length&&!wrongRoom(parseDataText(raw))){try{const e=libAddForLanguage(STUDY_LANG,raw,currentCsvName||'기존 학습자료',parseDataText(raw),false);libActive=e.id;libSet(STUDY_LANG,LIB_ACTIVE,e.id);libFlush();}catch{$('lib-status').textContent='기존 자료를 자동 보관하지 못했습니다.';}}}
  libRender();
 }
+$('lib-manage-toggle').onclick=()=>{const panel=$('lib-manage'),open=panel.hidden;panel.hidden=!open;$('lib-manage-toggle').setAttribute('aria-expanded',String(open));$('lib-manage-toggle').textContent=open?'자료 관리 ▴':'자료 관리 ▾';};
+$('lib-select').onchange=async()=>{const select=$('lib-select'),id=select.value;if(id==='__add_csv__'){select.value=libEntry(libActive)?libActive:'';$('csv-file').click();return;}if(!id||id===libActive)return;select.disabled=true;await libSelect(id);select.disabled=false;};
 $('lib-add').onclick=()=>$('csv-file').click();$('lib-paste').onclick=()=>{const raw=prompt('CSV 내용을 붙여넣으세요.');if(raw)registerCsv(raw,'직접 붙여넣기');};$('lib-copy').onclick=()=>{const raw=$('data-input').value,rows=parseDataText(raw);if(!rows.length||wrongRoom(rows))return alert('저장할 올바른 문장이 없습니다.');const name=prompt('보관할 자료 이름',currentCsvName||'내 학습자료');if(name&&name.trim())libRegister(raw,name.trim(),rows);};
 $('lib-from').onchange=$('lib-to').onchange=()=>libRangeChanged();$('lib-all').onclick=()=>{libRange=null;libRangeChanged(false);};
 window.addEventListener('pagehide',()=>{try{if(libReady&&$('setup-card').style.display!=='none'&&libActive)libFlush();}catch{}});
