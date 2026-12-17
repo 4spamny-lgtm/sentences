@@ -685,7 +685,7 @@
             <label class="label-small">📁 파일 가져오기 · 문장 데이터</label>
             <div class="filebox">
                 <input type="file" id="csv-file" accept=".csv,.txt" style="font-size: 14px;">
-                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">아직 불러온 파일이 없습니다. 엑셀 CSV(UTF-8 권장)를 올리거나 아래에 직접 붙여넣으세요.</div>
+                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">다국어 V3 · CSV 파일 또는 붙여넣기 등록 시 언어 확인 창이 표시됩니다.</div>
             </div>
 
             <button class="link-btn" id="format-toggle" onclick="toggleFormatHelp()">📄 입력 형식 도움말 열기</button>
@@ -1115,6 +1115,7 @@ const studyKey = k => STUDY_LANG === 'en' ? String(k) : 'lang:'+STUDY_LANG+':'+S
 const studyStorage = {getItem:k=>window.localStorage.getItem(studyKey(k)),setItem:(k,v)=>window.localStorage.setItem(studyKey(k),v),removeItem:k=>window.localStorage.removeItem(studyKey(k))};
 document.querySelectorAll('a.english-portal-link').forEach(a=>a.href='/?lang='+STUDY_LANG);
 if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 다국어 학습';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
+const importVersion=document.createElement('div');importVersion.textContent='문장 공방 · 다국어 V3';importVersion.style.cssText='text-align:center;font-size:12px;color:inherit;padding:4px';document.body.prepend(importVersion);
 
 /* =========================================================
    저장소 안전 래퍼
@@ -1792,17 +1793,35 @@ function detectImportLanguage(items) {
     const [lang,n]=sorted[0];
     return n>=Math.min(2,items.length)&&n>=Math.min(items.length,300)*.15&&n>sorted[1][1]*2 ? lang : null;
 }
+function mixedImport(items) {
+    let kana=0, han=0, latin=0, pinyin=0;
+    for(const q of items){const t=q.en,r=q.furigana||'';if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t+' '+r))kana++;else if(/\p{Script=Han}/u.test(t)){han++;if(/[\p{Script=Latin}]/u.test(r))pinyin++;}else if(/\p{Script=Latin}/u.test(t))latin++;}
+    return (kana+han>0&&latin>0)||(kana>0&&pinyin>0);
+}
 function chooseImportLanguage(detected, count, filename) {
-    if(detected===STUDY_LANG) return Promise.resolve(STUDY_LANG);
     return new Promise(resolve=>{
         const dialog=document.createElement('dialog');
         dialog.style.cssText='max-width:min(440px,90vw);width:100%;padding:22px;border:1px solid #cbd5e0;border-radius:12px;color:#2d3748;background:white';
-        dialog.innerHTML=`<form method="dialog"><h2>${detected?'학습 언어가 일치하지 않습니다':'CSV 학습 언어를 확인해 주세요'}</h2><p>현재: ${IMPORT_LANG_NAMES[STUDY_LANG]} · 감지: ${detected?IMPORT_LANG_NAMES[detected]+' (추정)':'판별 어려움'}</p><p>${escapeHtml(filename)} · ${count}개 문장</p><p>자료를 저장할 언어를 선택하세요.</p><select id="import-target" style="width:100%;padding:8px">${Object.entries(IMPORT_LANG_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><p style="font-size:13px;color:#718096;margin:12px 0">다른 언어를 선택하면 해당 언어로 이동합니다. 기존 학습기록은 유지됩니다.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button value="cancel" class="btn-secondary">취소</button><button value="ok" class="btn-primary">불러오기</button></div></form>`;
-        document.body.append(dialog); const select=dialog.querySelector('select');select.value=detected||STUDY_LANG;
-        dialog.addEventListener('close',()=>{const result=dialog.returnValue==='ok'?select.value:null;dialog.remove();resolve(result);},{once:true});
-        dialog.showModal();
+        dialog.innerHTML=`<form method="dialog"><h2>${detected&&detected!==STUDY_LANG?'학습 언어가 일치하지 않습니다':'CSV 학습 언어 확인'}</h2><p>현재 학습방: ${IMPORT_LANG_NAMES[STUDY_LANG]} · 자동 감지: ${detected?IMPORT_LANG_NAMES[detected]+' (추정)':'판별 어려움'}</p><p>${escapeHtml(filename)} · ${count}개 문장</p><label>등록할 언어</label><select required style="width:100%;padding:8px"><option value="">언어를 선택하세요</option>${Object.entries(IMPORT_LANG_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><p id="import-msg" style="font-size:13px;color:#718096;margin:12px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button value="cancel" formnovalidate class="btn-secondary">취소</button><button value="ok" class="btn-primary">등록</button></div></form>`;
+        document.body.append(dialog);const select=dialog.querySelector('select'),ok=dialog.querySelector('[value=ok]');select.value=detected||'';
+        function update(){const k=select.value;ok.disabled=!k||!!(detected&&k!==detected);ok.textContent=k&&k!==STUDY_LANG?'전환 및 불러오기':'등록';dialog.querySelector('#import-msg').textContent=detected&&k!==detected?'감지 언어와 다른 언어에는 등록할 수 없습니다. 감지가 잘못되었다면 취소하고 자료를 확인해 주세요.':k&&k!==STUDY_LANG?'해당 언어 학습방으로 이동합니다. 기존 학습기록은 유지됩니다.':'자료의 언어를 확인해 주세요.';}
+        select.onchange=update;update();dialog.addEventListener('close',()=>{const result=dialog.returnValue==='ok'&&!ok.disabled?select.value:null;dialog.remove();resolve(result);},{once:true});dialog.showModal();
     });
 }
+let importBusy=false;
+async function registerCsv(raw,name){
+    if(importBusy)return;importBusy=true;
+    try{
+        const parsed=parseDataText(raw);
+        if(!parsed.length){alert('읽을 수 있는 문장이 없습니다. CSV 형식을 확인하세요.');return;}
+        if(mixedImport(parsed)){alert('여러 언어가 섞인 것으로 추정됩니다. 언어별로 자료를 분리한 후 다시 등록하세요.');return;}
+        const lang=await chooseImportLanguage(detectImportLanguage(parsed),parsed.length,name);
+        if(!lang)return;
+        if(lang!==STUDY_LANG){switchWithCsv(lang,raw,parsed,name);return;}
+        clearTimeout(autosaveTimer);$('data-input').value=raw;currentCsvName=name;rememberCsvFilename(fingerprintOf(parsed,'data'),name);saveInputNow();refreshSentenceEditor();$('loaded-info').textContent=`${name} · ${parsed.length}개 문장 등록 완료 (${IMPORT_LANG_NAMES[lang]})`;
+    }finally{importBusy=false;}
+}
+function wrongRoom(items){const detected=detectImportLanguage(items);return mixedImport(items)||!!(detected&&detected!==STUDY_LANG);}
 function importKey(lang,key){return lang==='en'?key:'lang:'+lang+':'+key;}
 function switchWithCsv(lang, raw, parsed, name){
     const storage=window.localStorage, dataKey=importKey(lang,DATA_KEY), namesKey=importKey(lang,CSV_NAMES_KEY), localeKey=importKey(lang,LANG_KEY), activeKey='studio.activeLang.v1';
@@ -1825,20 +1844,7 @@ $('csv-file').addEventListener('change', function (e) {
     e.target.value='';
     const reader = new FileReader();
     reader.onerror=()=>alert('CSV 파일을 읽지 못했습니다.');
-    reader.onload = async function (ev) {
-        const raw=String(ev.target.result), parsed=parseDataText(raw);
-        if(!parsed.length){alert('읽을 수 있는 문장이 없습니다. CSV 형식 또는 UTF-8 인코딩을 확인하세요.');return;}
-        const lang=await chooseImportLanguage(detectImportLanguage(parsed),parsed.length,file.name);
-        if(!lang)return;
-        if(lang!==STUDY_LANG){switchWithCsv(lang,raw,parsed,file.name);return;}
-        clearTimeout(autosaveTimer);
-        $('data-input').value = raw;
-        currentCsvName = file.name;
-        rememberCsvFilename(fingerprintOf(parsed,'data'),file.name);
-        const missions = parsed.filter(x => x.mission).length;
-        $('loaded-info').textContent = `${file.name} · ${parsed.length}개 문장을 불러왔습니다.${missions ? ` (바꿔 말하기 미션 ${missions}개 포함)` : ''}`;
-        saveInputNow(); refreshSentenceEditor();
-    };
+    reader.onload = ev => registerCsv(String(ev.target.result),file.name);
     reader.readAsText(file, 'UTF-8');
 });
 
@@ -1938,6 +1944,7 @@ function restoreSavedInput() {
 }
 
 function saveInputNow() {
+    if(wrongRoom(parseDataText($('data-input').value))){$('autosave-info').textContent='학습 언어 불일치 또는 혼합 자료: 저장하지 않았습니다. 올바른 언어에서 다시 등록하세요.';return;}
     store.set(DATA_KEY, $('data-input').value);
     const count = parseDataText($('data-input').value).length;
     $('autosave-info').textContent = count
@@ -1994,6 +2001,7 @@ function serializeSentences(arr) {
     return rows.map(r => r.map(csvCell).join(',')).join('\r\n');
 }
 function applySentenceEdits(arr, selected, status) {
+    if(wrongRoom(arr)){alert('현재 학습방과 다른 언어 또는 혼합 자료입니다.');return;}
     const old = editableSentences(), oldFp = fingerprintOf(old, 'data');
     const name = currentCsvName || filenameFor(oldFp) || '';
     const newText = serializeSentences(arr);
@@ -2055,6 +2063,12 @@ function exportEditedSentences() {
     downloadCSV(rows, name.replace(/\.csv$/i, '') + '_수정본.csv');
 }
 
+$('data-input').addEventListener('paste', e=>{
+    const text=e.clipboardData?.getData('text/plain');if(!text)return;
+    const el=$('data-input'), candidate=el.value.slice(0,el.selectionStart)+text+el.value.slice(el.selectionEnd);
+    if(!parseDataText(text).length&&!wrongRoom(parseDataText(candidate)))return;
+    e.preventDefault();registerCsv(candidate,'직접 붙여넣기');
+});
 $('data-input').addEventListener('input', () => {
     currentCsvName = ''; // 직접 원문을 통째로 교체했다면 파일명 연결은 초기화
     clearTimeout(autosaveTimer);
@@ -2357,6 +2371,7 @@ function setQuizOrder(radio) {
 }
 
 function startStudy(source = 'data', track = 'drill') {
+    if(source==='data'&&wrongRoom(parseDataText($('data-input').value))){alert('학습 언어가 일치하지 않습니다. 올바른 언어에서 CSV를 다시 등록하세요.');return;}
     // 같은 목록(문장 데이터는 같은 CSV)에 아직 안 끝낸 기록이 있으면 덮어쓰기 전에 한 번 물어본다.
     // 다른 목록·다른 CSV의 기록은 그대로 남는다.
     const existing = pendingProgress[source];
@@ -2417,6 +2432,7 @@ function startStudy(source = 'data', track = 'drill') {
 
 /* 저장해 둔 지점부터 다시 시작한다 */
 function resumeStudy(source) {
+    if(source==='data'&&wrongRoom(parseDataText($('data-input').value))){alert('학습 언어가 일치하지 않습니다.');return;}
     const p = pendingProgress[source] || (source !== 'data' ? readProgress(source) : null);
     if (!p) { renderResumeBox(); return alert('이어서 할 기록이 없습니다.'); }
 
@@ -4295,6 +4311,7 @@ let spRows=[], spOrder=[], spCounts={}, spUndoStack=[], spPadKey='';
 const SP_COUNTS='sw_sentence_practice_counts_v1';
 function openSentencePractice(){
  const data=parseDataText($('data-input').value.trim());
+ if(wrongRoom(data)){alert('학습 언어가 일치하지 않습니다.');return;}
  if(!data.length){alert('연습할 CSV 문장을 먼저 입력해 주세요.');return;}
  const occurrences=new Map();
  spRows=data.map((q,i)=>{const base=JSON.stringify([q.ko,q.en]);const n=occurrences.get(base)||0;occurrences.set(base,n+1);return {...q,key:JSON.stringify([base,n]),number:i+1};});
