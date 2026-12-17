@@ -629,7 +629,9 @@
 .english-portal-heading{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .english-portal-heading h1{margin-bottom:0}
 </style>
-</head>
+<style>
+.sw-jk{margin:10px 0;border:1px solid var(--border-color);border-radius:10px;padding:9px;background:#f5f7fb}.sw-jk summary{cursor:pointer;font-weight:600;color:var(--primary-color);font-size:14px}.sw-jk-row{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}.sw-jk-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}.sw-jk button{min-width:0;padding:6px 8px;min-height:34px;border:1px solid var(--border-color);background:white;color:var(--text-color);font-size:14px}.sw-jk-grid button{padding:5px 0;font-size:17px}.sw-jk button.active{background:var(--primary-color);color:white}.sw-jk p{font-size:12px;color:var(--text-muted);margin:5px 0}.sw-jk[hidden]{display:none!important}@media(max-width:480px){.sw-jk-grid{grid-template-columns:repeat(8,minmax(0,1fr))}.sw-jk-grid button{min-height:36px}}
+</style></head>
 <body>
 
 <div class="container">
@@ -685,7 +687,7 @@
             <label class="label-small">📁 파일 가져오기 · 문장 데이터</label>
             <div class="filebox">
                 <input type="file" id="csv-file" accept=".csv,.txt" style="font-size: 14px;">
-                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">다국어 V4 · CSV 파일 또는 붙여넣기 등록 시 언어 확인 창이 표시됩니다.</div>
+                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">CSV 파일 또는 붙여넣기 등록 시 언어 확인 창이 표시됩니다.</div>
             </div>
 
             <button class="link-btn" id="format-toggle" onclick="toggleFormatHelp()">📄 입력 형식 도움말 열기</button>
@@ -1114,8 +1116,6 @@ const STUDY_LABEL = {en:'English',ja:'日本語',es:'Español',zh:'中文'}[STUD
 const studyKey = k => STUDY_LANG === 'en' ? String(k) : 'lang:'+STUDY_LANG+':'+String(k);
 const studyStorage = {getItem:k=>window.localStorage.getItem(studyKey(k)),setItem:(k,v)=>window.localStorage.setItem(studyKey(k),v),removeItem:k=>window.localStorage.removeItem(studyKey(k))};
 document.querySelectorAll('a.english-portal-link').forEach(a=>a.href='/?lang='+STUDY_LANG);
-if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 다국어 학습';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
-const importVersion=document.createElement('div');importVersion.textContent='문장 공방 · 다국어 V4';importVersion.style.cssText='text-align:center;font-size:12px;color:inherit;padding:4px';document.body.prepend(importVersion);
 
 /* =========================================================
    저장소 안전 래퍼
@@ -4383,6 +4383,33 @@ function spUndo(){const item=spUndoStack.pop();if(!item)return;spCounts[item.key
 function spSavePad(){if(spPadKey)store.set(spPadKey,$('sp-pad').value);}
 function spClear(){if($('sp-pad').value&&!confirm('연습장 내용을 지울까요?'))return;$('sp-pad').value='';spSavePad();}
 (function(){const grip=$('sp-grip'),pad=$('sp-pad-wrap');let y=0,h=0;function resize(n){const max=Math.max(100,$('sentence-practice-card').clientHeight-180);pad.style.flexBasis=Math.min(max,Math.max(100,n))+'px';}grip.addEventListener('pointerdown',e=>{y=e.clientY;h=pad.getBoundingClientRect().height;grip.setPointerCapture(e.pointerId);});grip.addEventListener('pointermove',e=>{if(grip.hasPointerCapture(e.pointerId))resize(h+y-e.clientY);});grip.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();resize(pad.getBoundingClientRect().height+(e.key==='ArrowUp'?15:-15));}});})();
+
+
+// Japanese virtual keyboard — only in Japanese real-time typing mode.
+if(STUDY_LANG==='ja') (function(){
+ const a=$('text-answer'); a.lang='ja'; a.placeholder='일본어 문장을 입력하세요.'; a.autocapitalize='off'; a.spellcheck=false;
+ const baseDict={"あさごはん":["朝ご飯"],"ひるごはん":["昼ご飯"],"ばんごはん":["晩ご飯"],"つくえ":["机"],"いす":["椅子"],"まど":["窓"],"へや":["部屋"],"いえ":["家"],"にわ":["庭"],"みち":["道"],"みせ":["店"],"てがみ":["手紙"],"しんぶん":["新聞"],"ほん":["本"],"えんぴつ":["鉛筆"],"とけい":["時計"],"くつ":["靴"],"かさ":["傘"],"ふく":["服"],"さかな":["魚"],"にく":["肉"],"たまご":["卵"],"いぬ":["犬"],"ねこ":["猫"],"やま":["山"],"うみ":["海"],"はな":["花"],"はる":["春"],"なつ":["夏"],"ふゆ":["冬"],"うけつけ":["受付"],"あんない":["案内"],"こうじょう":["工場"],"きんじょ":["近所"],"こうつう":["交通"],"じこ":["事故"],"じしん":["地震"],"たいふう":["台風"],"きせつ":["季節"],"おんど":["温度"],"くうき":["空気"],"ぶんか":["文化"],"しゅうかん":["習慣"],"ようじ":["用事"],"つごう":["都合"],"るす":["留守"],"とちゅう":["途中"],"ふつう":["普通"],"とくべつ":["特別"],"あんぜん":["安全"],"きけん":["危険"],"むりょう":["無料"],"こしょう":["故障"],"しゅっぱつ":["出発"],"とうちゃく":["到着"],"のりかえ":["乗り換え"],"とどける":["届ける"],"ひろう":["拾う"],"なおす":["直す"],"くらべる":["比べる"],"えいきょう":["影響"],"かんきょう":["環境"],"じょうきょう":["状況"],"かだい":["課題"],"げんいん":["原因"],"けっか":["結果"],"もくてき":["目的"],"ほうほう":["方法"],"じょうけん":["条件"],"せいど":["制度"],"ちいき":["地域"],"しゃかい":["社会"],"けいざい":["経済"],"きぎょう":["企業"],"ぎじゅつ":["技術"],"しりょう":["資料"],"じょうほう":["情報"],"はんだん":["判断"],"ていあん":["提案"],"かいぜん":["改善"],"たいおう":["対応"],"きょうりょく":["協力"],"せきにん":["責任"],"じっし":["実施"],"さんか":["参加"],"ぞうか":["増加"],"げんしょう":["減少"],"ひかく":["比較"],"いじ":["維持"],"かいけつ":["解決"]};
+ const hira=t=>t.normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+ const dict=new Map();
+ function add(j,r){if(!j||!r||!/[一-龯々]/.test(j))return;let k=hira(r),v=dict.get(k)||[];if(!v.includes(j))v.push(j);dict.set(k,v);}
+ for(const [r,words] of Object.entries(baseDict))for(const w of words)add(w,r);
+ let lastData=null,lastQuiz=null;
+ function refreshDict(){if(lastData===rawDataset&&lastQuiz===activeQuizList)return;lastData=rawDataset;lastQuiz=activeQuizList;for(const q of [...rawDataset,...activeQuizList]){for(const token of String(q.furigana||'').split(/\s+/)){for(const m of token.matchAll(/([一-龯々]+)\[([^\]]+)\]/g))add(m[1],m[2]);let plain=token.replace(/\[[^\]]+\]/g,''),reading=token.replace(/([一-龯々]+)\[([^\]]+)\]/g,'$2');if(!/[一-龯々]/.test(reading))add(plain,reading);}}}
+ const box=document.createElement('details');box.className='sw-jk';box.open=true;box.innerHTML='<summary>가상키보드 · 일본어 입력</summary><div class="sw-jk-row"></div><div class="sw-jk-grid"></div><div class="sw-jk-row"></div><div class="sw-jk-row"></div><p aria-live="polite"></p>';a.after(box);
+ const [tabs,grid,tools,candidates,help]=box.children.length===6?Array.from(box.children).slice(1):[];
+ let mode='hira',pos=0,end=0,composing=false;
+ function capture(){pos=a.selectionStart??a.value.length;end=a.selectionEnd??pos;}
+ for(const ev of ['focus','click','keyup','select','input'])a.addEventListener(ev,capture);
+ a.addEventListener('compositionstart',()=>composing=true);a.addEventListener('compositionend',()=>{composing=false;capture();});
+ function button(root,t,fn,active=false){let b=document.createElement('button');b.type='button';b.textContent=t;if(active)b.classList.add('active');b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>{if(!a.disabled&&!composing)fn();};root.append(b);}
+ function replace(t,start=pos,stop=end){if(a.disabled||composing)return;start=Math.min(start,a.value.length);stop=Math.min(stop,a.value.length);a.value=a.value.slice(0,start)+t+a.value.slice(stop);pos=end=start+t.length;a.setSelectionRange(pos,end);candidates.replaceChildren();help.textContent='';a.dispatchEvent(new Event('input',{bubbles:true}));}
+ function convert(){refreshDict();candidates.replaceChildren();let finish=Math.min(end,a.value.length),st=Math.min(pos,finish),text=a.value.slice(st,finish);if(st===finish){let m=a.value.slice(0,finish).match(/[ぁ-ゖァ-ヺー]+$/u);if(!m){help.textContent='가나를 입력하거나 변환할 범위를 선택하세요.';return;}text=m[0];st=finish-text.length;}let words=dict.get(hira(text))||[];if(!words.length&&pos===end){for(let i=1;i<text.length;i++){let v=dict.get(hira(text.slice(i)));if(v?.length){words=v;st+=i;break;}}}if(!words.length){help.textContent='변환 후보가 없습니다. 기기의 일본어 입력기를 이용하세요.';return;}help.textContent='변환 후보를 선택하세요.';for(const w of words)button(candidates,w,()=>replace(w,st,finish));}
+ function draw(){for(const el of [tabs,grid,tools,candidates])el.replaceChildren();for(const [m,t] of [['hira','ひらがな'],['kata','カタカナ'],['abc','ABC / 로마자']])button(tabs,t,()=>{mode=m;draw();},mode===m);let chars=mode==='abc'?[...'abcdefghijklmnopqrstuvwxyz0123456789-']:[...'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎぐげござじずぜぞだぢづでどばびぶべぼぱぴぷぺぽぁぃぅぇぉっゃゅょゔー、。！？'];if(mode==='kata')chars=chars.map(c=>c.replace(/[ぁ-ゖ]/g,x=>String.fromCharCode(x.charCodeAt(0)+96)));for(const c of chars)button(grid,c,()=>replace(c));button(tools,'공백',()=>replace(' '));button(tools,'⌫ 지우기',()=>replace('',pos===end?Math.max(0,pos-1):pos,end));button(tools,'←',()=>{pos=end=Math.max(0,pos-1);a.setSelectionRange(pos,end);});button(tools,'→',()=>{pos=end=Math.min(a.value.length,end+1);a.setSelectionRange(pos,end);});button(tools,'한자 변환',convert);help.textContent='가나 입력 후 한자 변환을 선택하세요. 내장 단어장 및 학습 DB 기반 변환입니다.';}
+ draw();new MutationObserver(()=>{box.hidden=a.disabled;if(!a.value){pos=end=0;candidates.replaceChildren();}}).observe(a,{attributes:true,attributeFilter:['disabled']});
+ // Reset cursor and conversion candidates when a new quiz question is displayed.
+ const oldLoad=loadQuestion;
+ loadQuestion=function(...args){const result=oldLoad.apply(this,args);pos=end=0;candidates.replaceChildren();box.hidden=a.disabled;return result;};
+})();
 
 </script>
 
