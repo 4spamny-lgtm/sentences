@@ -685,13 +685,13 @@
             <label class="label-small">📁 파일 가져오기 · 문장 데이터</label>
             <div class="filebox">
                 <input type="file" id="csv-file" accept=".csv,.txt" style="font-size: 14px;">
-                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">다국어 V3 · CSV 파일 또는 붙여넣기 등록 시 언어 확인 창이 표시됩니다.</div>
+                <div id="loaded-info" class="desc" style="margin: 8px 0 0;">다국어 V4 · CSV 파일 또는 붙여넣기 등록 시 언어 확인 창이 표시됩니다.</div>
             </div>
 
             <button class="link-btn" id="format-toggle" onclick="toggleFormatHelp()">📄 입력 형식 도움말 열기</button>
             <p class="desc" id="format-help" style="display:none; margin-top: 8px;">A셀에 한글, B셀에 학습할 문장을 적고 저장한 일반 엑셀 CSV 파일을 업로드하거나, 텍스트를 직접 붙여넣으세요. (선택) 일본어 등은 "한글|문장|후리가나" 형식(파이프 구분)으로 3번째 컬럼에 "漢字[かんじ]" 표기의 후리가나를 추가하면 단어 카드에 읽는 법이 표시됩니다.<br>
             <b>문단을 넣으려면</b> 그 칸 전체를 큰따옴표로 감싸세요. 예: <code>"첫 문장. 둘째 문장.","First sentence. Second sentence."</code> — 칸 안에서 줄바꿈도 됩니다. 줄바꿈은 화면에 그대로 보이고, 채점할 때만 한 줄로 합쳐서 비교합니다.<br>
-            <b>바꿔 말하기 미션을 넣으려면</b> 첫 줄에 <code>한국어,영어,미션</code>처럼 머리글을 달고 3번째 칸에 미션을 적으세요. 머리글 이름에 "미션"이나 "바꿔"가 들어가면 미션으로, "후리가나"가 들어가면 후리가나로 읽습니다. 머리글이 없으면 3번째 칸은 예전처럼 후리가나로 읽습니다. 미션은 문장 훈련에서는 문제를 완성한 뒤에, 자유작문에서는 원문 비교 다음 단계에서 나타납니다.<br>
+            <b>바꿔 말하기 미션을 넣으려면</b> 첫 줄에 <code>한국어,학습언어,미션</code>처럼 머리글을 달고 3번째 칸에 미션을 적으세요. 머리글 이름에 "미션"이나 "바꿔"가 들어가면 미션으로, "후리가나"가 들어가면 후리가나로 읽습니다. 머리글이 없으면 3번째 칸은 예전처럼 후리가나로 읽습니다. 미션은 문장 훈련에서는 문제를 완성한 뒤에, 자유작문에서는 원문 비교 다음 단계에서 나타납니다.<br>
             <b>여러 CSV를 번갈아 써도 됩니다.</b> 진행 위치는 CSV마다 최근 5개까지 따로 저장되고, 같은 CSV를 다시 불러오면 그 위치에서 이어서 할 수 있습니다.</p>
 
             <textarea id="data-input" style="margin-top: 10px;" placeholder="여기에 직접 입력하거나 CSV 파일을 불러오세요...">나는 커피를 매일 마신다,I drink coffee every morning.
@@ -1115,7 +1115,7 @@ const studyKey = k => STUDY_LANG === 'en' ? String(k) : 'lang:'+STUDY_LANG+':'+S
 const studyStorage = {getItem:k=>window.localStorage.getItem(studyKey(k)),setItem:(k,v)=>window.localStorage.setItem(studyKey(k),v),removeItem:k=>window.localStorage.removeItem(studyKey(k))};
 document.querySelectorAll('a.english-portal-link').forEach(a=>a.href='/?lang='+STUDY_LANG);
 if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 다국어 학습';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
-const importVersion=document.createElement('div');importVersion.textContent='문장 공방 · 다국어 V3';importVersion.style.cssText='text-align:center;font-size:12px;color:inherit;padding:4px';document.body.prepend(importVersion);
+const importVersion=document.createElement('div');importVersion.textContent='문장 공방 · 다국어 V4';importVersion.style.cssText='text-align:center;font-size:12px;color:inherit;padding:4px';document.body.prepend(importVersion);
 
 /* =========================================================
    저장소 안전 래퍼
@@ -1192,7 +1192,7 @@ function norm(s) {
         .replace(/[“”"'’.,!?;:()\-—]/g, ' ')
         .replace(/\s+/g, ' ').trim();
 }
-function wordsOf(s) { return norm(s).split(' ').filter(Boolean); }
+function wordsOf(s) { if(STUDY_LANG==='ja'||STUDY_LANG==='zh')return practiceTokens(String(s||'').replace(/\s+/g,''),STUDY_LANG).map(w=>practiceText(w)).filter(Boolean); return norm(s).split(' ').filter(Boolean); }
 // Language-specific practice only; legacy English storage keys and comparison stay unchanged.
 function practiceText(s, lang=STUDY_LANG) {
     let t=unifyChars(s);
@@ -1277,6 +1277,7 @@ function levenshtein(a, b) {
 }
 function localScore(a, b) {
     if (!String(a).trim()) return 0;
+    if(STUDY_LANG!=='en'&&practiceText(a)===practiceText(b))return 100;
     const A = new Set(wordsOf(a)), B = new Set(wordsOf(b));
     const inter = [...A].filter(x => B.has(x)).length;
     const union = new Set([...A, ...B]).size || 1;
@@ -1425,7 +1426,7 @@ function downloadCSV(rows, filename) {
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = filename;
+    a.href = url; a.download = STUDY_LANG==='en'?filename:STUDY_LANG+'_'+filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -1590,7 +1591,7 @@ function buildPhraseExampleList() {
             const key = norm(e.en);
             if (seen.has(key)) return;
             seen.add(key);
-            out.push({ ko: e.ko, en: e.en, furigana: '', mission: '' });
+            out.push({ ko: e.ko, en: e.en, furigana: e.furigana||'', mission: '' });
         });
     });
     return out;
@@ -1802,9 +1803,9 @@ function chooseImportLanguage(detected, count, filename) {
     return new Promise(resolve=>{
         const dialog=document.createElement('dialog');
         dialog.style.cssText='max-width:min(440px,90vw);width:100%;padding:22px;border:1px solid #cbd5e0;border-radius:12px;color:#2d3748;background:white';
-        dialog.innerHTML=`<form method="dialog"><h2>${detected&&detected!==STUDY_LANG?'학습 언어가 일치하지 않습니다':'CSV 학습 언어 확인'}</h2><p>현재 학습방: ${IMPORT_LANG_NAMES[STUDY_LANG]} · 자동 감지: ${detected?IMPORT_LANG_NAMES[detected]+' (추정)':'판별 어려움'}</p><p>${escapeHtml(filename)} · ${count}개 문장</p><label>등록할 언어</label><select required style="width:100%;padding:8px"><option value="">언어를 선택하세요</option>${Object.entries(IMPORT_LANG_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><p id="import-msg" style="font-size:13px;color:#718096;margin:12px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button value="cancel" formnovalidate class="btn-secondary">취소</button><button value="ok" class="btn-primary">등록</button></div></form>`;
+        dialog.innerHTML=`<form method="dialog"><h2 ${detected&&detected!==STUDY_LANG?'style="color:#c53030;font-weight:800"':''}>${detected&&detected!==STUDY_LANG?'⚠️ 학습 언어가 일치하지 않습니다':'CSV 학습 언어 확인'}</h2><p>현재 학습방: ${IMPORT_LANG_NAMES[STUDY_LANG]} · 자동 감지: ${detected?IMPORT_LANG_NAMES[detected]+' (추정)':'판별 어려움'}</p><p>${escapeHtml(filename)} · ${count}개 문장</p><label>등록할 언어</label><select required style="width:100%;padding:8px"><option value="">언어를 선택하세요</option>${Object.entries(IMPORT_LANG_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><p id="import-msg" style="font-size:13px;color:#718096;margin:12px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button value="cancel" formnovalidate class="btn-secondary">취소</button><button value="ok" class="btn-primary">등록</button></div></form>`;
         document.body.append(dialog);const select=dialog.querySelector('select'),ok=dialog.querySelector('[value=ok]');select.value=detected||'';
-        function update(){const k=select.value;ok.disabled=!k||!!(detected&&k!==detected);ok.textContent=k&&k!==STUDY_LANG?'전환 및 불러오기':'등록';dialog.querySelector('#import-msg').textContent=detected&&k!==detected?'감지 언어와 다른 언어에는 등록할 수 없습니다. 감지가 잘못되었다면 취소하고 자료를 확인해 주세요.':k&&k!==STUDY_LANG?'해당 언어 학습방으로 이동합니다. 기존 학습기록은 유지됩니다.':'자료의 언어를 확인해 주세요.';}
+        function update(){const k=select.value;ok.disabled=!k||!!(detected&&k!==detected);ok.textContent=k&&k!==STUDY_LANG?'전환 및 불러오기':'등록';dialog.querySelector('#import-msg').style.color=detected&&k!==detected?'#c53030':'#718096';dialog.querySelector('#import-msg').textContent=detected&&k!==detected?'감지 언어와 다른 언어에는 등록할 수 없습니다. 감지가 잘못되었다면 취소하고 자료를 확인해 주세요.':k&&k!==STUDY_LANG?'해당 언어 학습방으로 이동합니다. 기존 학습기록은 유지됩니다.':'자료의 언어를 확인해 주세요.';}
         select.onchange=update;update();dialog.addEventListener('close',()=>{const result=dialog.returnValue==='ok'&&!ok.disabled?select.value:null;dialog.remove();resolve(result);},{once:true});dialog.showModal();
     });
 }
@@ -1820,6 +1821,19 @@ async function registerCsv(raw,name){
         if(lang!==STUDY_LANG){switchWithCsv(lang,raw,parsed,name);return;}
         clearTimeout(autosaveTimer);$('data-input').value=raw;currentCsvName=name;rememberCsvFilename(fingerprintOf(parsed,'data'),name);saveInputNow();refreshSentenceEditor();$('loaded-info').textContent=`${name} · ${parsed.length}개 문장 등록 완료 (${IMPORT_LANG_NAMES[lang]})`;
     }finally{importBusy=false;}
+}
+// Auxiliary CSVs are merged only into the current room; never switch or overwrite another room.
+function validateAuxRows(rows, items, kind) {
+    const header=rows[0]||[], pos=header.indexOf('학습언어');
+    if(pos>=0 && rows.slice(1).some(row=>row[pos]!==STUDY_LANG)) {alert('⚠️ 학습 언어가 일치하지 않습니다. 해당 학습방에서 '+kind+' 파일을 불러오세요.');return false;}
+    const data=items.filter(x=>String(x.en||'').trim());
+    if(data.length&&wrongRoom(data)){alert('⚠️ 학습 언어가 일치하지 않거나 여러 언어가 섞여 있습니다.');return false;}
+    const guess=detectImportLanguage(data);
+    return confirm(kind+' · 현재 학습방: '+IMPORT_LANG_NAMES[STUDY_LANG]+' / 감지: '+(guess?IMPORT_LANG_NAMES[guess]:'판별 어려움')+'\n현재 학습방에 추가할까요? 기존 기록은 유지됩니다.');
+}
+function validManualTarget(en, reading='') {
+    if(!en)return true;
+    if(wrongRoom([{en,furigana:reading}])) {alert('⚠️ 학습 언어가 일치하지 않습니다.');return false;}return true;
 }
 function wrongRoom(items){const detected=detectImportLanguage(items);return mixedImport(items)||!!(detected&&detected!==STUDY_LANG);}
 function importKey(lang,key){return lang==='en'?key:'lang:'+lang+':'+key;}
@@ -1926,7 +1940,7 @@ $('furigana-toggle').addEventListener('change', function (e) {
    ========================================================= */
 const DATA_KEY = 'sw_data_input';
 const LANG_KEY = 'sw_quiz_language';
-if(STUDY_LANG==='zh'){ const toggle=$('furigana-toggle'); if(toggle.nextSibling)toggle.nextSibling.textContent=' 병음'; }
+if(STUDY_LANG==='zh'){ const toggle=$('furigana-toggle'); if(toggle.nextSibling)toggle.nextSibling.textContent=' 병음'; document.querySelectorAll('label.label-small,summary').forEach(el=>{if(!el.children.length)el.textContent=el.textContent.replace(/후리가나/g,'병음');}); }
 if(STUDY_LANG!=='en'){ $('data-input').value=''; $('quiz-language').value=STUDY_LOCALE; }
 const DEFAULT_DATA = $('data-input').value;
 let autosaveTimer = null;
@@ -2210,8 +2224,8 @@ function updateFavButtonState() {
 /* 머리글을 달아 내보낸다. 이 파일은 즐겨찾기로도, 학습 데이터로도 다시 불러올 수 있다. */
 function exportFavoritesCSV() {
     if (!favorites.length) return alert('저장된 즐겨찾기가 없습니다.');
-    const rows = [['한국어', '영어', '후리가나', '미션']];
-    favorites.forEach(f => rows.push([f.ko || '', f.en, f.furigana || '', f.mission || '']));
+    const rows = [['한국어', IMPORT_LANG_NAMES[STUDY_LANG], STUDY_LANG==='zh'?'병음':'후리가나', '미션','학습언어']];
+    favorites.forEach(f => rows.push([f.ko || '', f.en, f.furigana || '', f.mission || '', STUDY_LANG]));
     downloadCSV(rows, `즐겨찾기_${todayTag()}.csv`);
 }
 function clearFavorites() {
@@ -2237,6 +2251,7 @@ function importFavoritesCSV(text) {
         mission: cleanPrompt(mission)
     }));
 
+    if(!validateAuxRows(rows,items,'즐겨찾기'))return;
     let added = 0, filled = 0;
     items.forEach(({ ko, en, furigana, mission }) => {
         if (!en) return;
@@ -2274,6 +2289,7 @@ function addFavoriteManually() {
     if (enRaw === null) return;
     const en = cleanTarget(enRaw);
     if (!en) return alert('문장을 입력하세요.');
+    if(!validManualTarget(en))return;
     if (findFavorite(en)) return alert('이미 즐겨찾기에 있는 문장입니다.');
     favorites.push({ id: newFavId(), ko: cleanPrompt(ko), en, furigana: '', mission: '' });
     persistFavorites();
@@ -2297,10 +2313,12 @@ function saveFavoriteEdit(id) {
     if (!f) return;
     const newKo = $('favKo_' + id).value.trim();
     const newEn = cleanTarget($('favEn_' + id).value);
-    if (!newEn) return alert('영어(원문)는 비울 수 없습니다.');
+    if (!newEn) return alert('학습 문장(원문)는 비울 수 없습니다.');
+    if(!validManualTarget(newEn))return;
     const dup = favorites.find(x => x.id !== id && favKey(x.en) === favKey(newEn));
     if (dup) return alert('이미 같은 원문의 즐겨찾기가 있습니다.');
     f.ko = newKo;
+    if(f.en!==newEn)f.furigana='';
     f.en = newEn;
     persistFavorites();
     openFavEditId = null;
@@ -2339,7 +2357,7 @@ function renderFavoritesLibrary() {
     box.innerHTML = list.map(f => {
         const editor = openFavEditId === f.id
             ? `<div class="example-editor">
-                 <label class="label-small">영어(원문)</label>
+                 <label class="label-small">학습 문장(원문)</label>
                  <input id="favEn_${escapeHtml(f.id)}" type="text" value="${escapeHtml(f.en)}">
                  <label class="label-small" style="margin-top:8px;">한글</label>
                  <input id="favKo_${escapeHtml(f.id)}" type="text" value="${escapeHtml(f.ko)}">
@@ -2371,6 +2389,7 @@ function setQuizOrder(radio) {
 }
 
 function startStudy(source = 'data', track = 'drill') {
+    if(source==='fav'&&wrongRoom(buildFavoriteList())||source==='phrase'&&wrongRoom(buildPhraseExampleList())){alert('⚠️ 학습 언어가 일치하지 않습니다. 보관함 자료를 확인하세요.');return;}
     if(source==='data'&&wrongRoom(parseDataText($('data-input').value))){alert('학습 언어가 일치하지 않습니다. 올바른 언어에서 CSV를 다시 등록하세요.');return;}
     // 같은 목록(문장 데이터는 같은 CSV)에 아직 안 끝낸 기록이 있으면 덮어쓰기 전에 한 번 물어본다.
     // 다른 목록·다른 CSV의 기록은 그대로 남는다.
@@ -2399,7 +2418,7 @@ function startStudy(source = 'data', track = 'drill') {
         // 핵심표현 보관함에 저장된 예문들로 연습한다.
         baseList = buildPhraseExampleList();
         if (baseList.length === 0) {
-            alert('연습할 수 있는 핵심표현 예문이 없습니다. 핵심표현에 한글·영어 예문을 추가해 주세요.');
+            alert('연습할 수 있는 핵심표현 예문이 없습니다. 핵심표현에 한국어·학습 언어 예문을 추가해 주세요.');
             return;
         }
         progressSource = 'phrase';
@@ -2407,7 +2426,7 @@ function startStudy(source = 'data', track = 'drill') {
         progressLabelText = '';
     } else {
         if (!rawText) return alert('데이터를 입력해 주세요.');
-        if (rawDataset.length === 0) return alert('올바른 데이터 형식이 아닙니다. "한글,영어" 형식인지 확인하세요.');
+        if (rawDataset.length === 0) return alert('올바른 데이터 형식이 아닙니다. "한국어,학습 문장" 형식인지 확인하세요.');
         baseList = rawDataset;
         progressSource = 'data';
         progressFingerprint = fingerprintOf(rawDataset, 'data');
@@ -2432,6 +2451,7 @@ function startStudy(source = 'data', track = 'drill') {
 
 /* 저장해 둔 지점부터 다시 시작한다 */
 function resumeStudy(source) {
+    if(source==='fav'&&wrongRoom(buildFavoriteList())||source==='phrase'&&wrongRoom(buildPhraseExampleList())){alert('⚠️ 학습 언어가 일치하지 않습니다. 보관함 자료를 확인하세요.');return;}
     if(source==='data'&&wrongRoom(parseDataText($('data-input').value))){alert('학습 언어가 일치하지 않습니다.');return;}
     const p = pendingProgress[source] || (source !== 'data' ? readProgress(source) : null);
     if (!p) { renderResumeBox(); return alert('이어서 할 기록이 없습니다.'); }
@@ -2848,6 +2868,7 @@ function resetFreeMode() {
 /* 단어 단위 차이 표시. 줄바꿈은 줄 단위로 나눠 그대로 살린다. */
 function diffHtml(source, other, cls) {
     const otherSet = new Set(wordsOf(other));
+    if(STUDY_LANG==='ja'||STUDY_LANG==='zh')return String(source).split('\n').map(line=>practiceTokens(line.replace(/\s+/g,''),STUDY_LANG).map(w=>otherSet.has(practiceText(w))||!practiceText(w)?escapeHtml(w):`<span class="${cls}">${escapeHtml(w)}</span>`).join('')).join('\n');
     return String(source).split('\n').map(line =>
         line.replace(/\s+/g, ' ').trim().split(' ').map(w => {
             const key = norm(w);
@@ -2949,6 +2970,7 @@ function saveReuseAsExample() {
     if (!en) return alert('저장할 문장을 입력하세요.');
     const entry = phraseLibrary.find(x => phraseKey(x.phrase) === phraseKey(p));
     if (!entry) return;
+    if(!validManualTarget(en))return;
     const added = addExampleToEntry(entry, '(내가 만든 문장)', en, 'mine_' + norm(en));
     renderPhraseLibrary();
     alert(added ? '내 문장을 예문으로 저장했습니다.' : '이미 같은 예문이 있습니다.');
@@ -2973,6 +2995,7 @@ ${mine}
 
 [규칙]
 - 칭찬, 인사, 마무리 요약을 쓰지 마라. 아래 형식만 출력해라.
+${languageAdvice()}
 - 원래 문단과 다르다는 이유로 틀렸다고 하지 마라. 미션을 지켰고 자연스러우면 통과다.
 
 [출력]
@@ -3017,11 +3040,11 @@ function toggleReference() {
 /* =========================================================
    AI 첨삭 프롬프트 · 오답 로그
    ========================================================= */
-const ERROR_TAGS = [
+const ERROR_TAGS = [...new Set([...({ja:['조사','동사·형용사 활용','존댓말·경어','한자·가나'],zh:['성조·병음','양사','상·시태','보어','어기조사'],es:['성·수일치','동사 활용','접속법','악센트','대명사']}[STUDY_LANG]||[]), ...[
     '문법-시제', '문법-수일치', '관사', '전치사', '어휘선택', '연어',
     '어순', '태', '문장구조', '뉘앙스·레지스터', '직역투', '누락',
     '과잉첨가', '철자·표기', '기타'
-];
+]])];
 
 let errorLog = store.json('eng_coach_errorlog', '[]');
 function persistErrorLog() {
@@ -3030,6 +3053,7 @@ function persistErrorLog() {
 }
 
 function langLabel() {
+    if(STUDY_LANG!=='en')return IMPORT_LANG_NAMES[STUDY_LANG];
     const map = {
         'en-US': '영어', 'es-ES': '스페인어', 'ja-JP': '일본어',
         'zh-CN': '중국어', 'ko-KR': '한국어'
@@ -3038,6 +3062,7 @@ function langLabel() {
 }
 
 /* 문장 단위 첨삭 프롬프트. 마지막 LOG 줄이 오답 로그의 입력이 된다. */
+function languageAdvice(){return {ja:'조사, 활용, 경어와 한자·가나 표기를 점검하고 자연스러운 경우 표기 차이를 인정해라.',zh:'어순, 양사, 보어, 상 표지를 점검하고 병음은 발음 보조로만 사용해라.',es:'성·수일치, 동사 활용, 악센트, 대명사와 지역별 표현 차이를 점검해라.'}[STUDY_LANG]||'';}
 function buildCorrectionPrompt(q, mine) {
     const L = langLabel();
     return `[역할] 너는 한국어→${L} 번역 첨삭 교사다. 나는 중급 학습자이고, 목표는 자연스러운 일상 표현이다.
@@ -3054,6 +3079,7 @@ ${q.enDisplay || q.en}
 
 [규칙]
 - 칭찬, 인사, 마무리 요약을 쓰지 마라. 아래 형식만 출력해라.
+${languageAdvice()}
 - 참고 번역과 다르다는 이유만으로 틀렸다고 하지 마라. 의미가 통하고 자연스러우면 통과다.
 - 오류마다 반드시 다음 태그 중 하나를 붙여라. 없으면 '기타'.
   ${ERROR_TAGS.join(' / ')}
@@ -3238,7 +3264,7 @@ ${rows}
 
 1. 태그별로 몇 건씩인지, 비율은 어떻게 되는지 정리해 주세요.
 2. 태그는 겉으로 드러난 증상일 뿐이라고 생각해요. 여러 태그가 사실은 하나의 원인에서 나온 건 아닌지 묶어봐 주시면 좋겠습니다.
-   (예를 들어 관사와 수일치가 같이 틀린다면, 가산·불가산 개념이 안 잡힌 것일 수도 있겠죠.)
+   ${STUDY_LANG==='en'?'(예를 들어 관사와 수일치가 같이 틀린다면, 가산·불가산 개념이 안 잡힌 것일 수도 있겠죠.)':languageAdvice()}
 3. 어떤 진단을 내리실 때는 근거가 된 기록 번호를 세 개쯤 들어주세요.
    근거가 한두 건뿐이라면 확정해서 말씀하시기보다 "가능성이 있다" 정도로만 남겨주시면 제가 판단하기 편합니다.
 4. 반대 사례도 찾아봐 주세요. 같은 항목을 맞힌 적이 있다면, 어떤 때 되고 어떤 때 안 되는지가 오히려 더 중요한 단서일 것 같아요.
@@ -3270,10 +3296,10 @@ function copyAnalysisPrompt() {
 
 function exportErrorLogCSV() {
     if (!errorLog.length) return alert('저장할 오답 로그가 없습니다.');
-    const rows = [['날짜', '한국어', '내 번역', '수정본', '참고 번역', '태그', '등급']];
+    const rows = [['날짜', '한국어', '내 번역', '수정본', '참고 번역', '태그', '등급','학습언어']];
     errorLog.forEach(r => rows.push([
         r.date || '', r.ko || '', r.mine || '', r.fixed || '', r.ref || '',
-        (r.tags || []).join(', '), r.grade || ''
+        (r.tags || []).join(', '), r.grade || '',STUDY_LANG
     ]));
     downloadCSV(rows, `오답로그_${todayTag()}.csv`);
 }
@@ -3282,6 +3308,7 @@ function importErrorLogCSV(text) {
     const rows = parseCSVText(text);
     if (!rows.length) return alert('읽을 수 있는 내용이 없습니다.');
     let start = (rows[0][0] || '').trim() === '날짜' ? 1 : 0;
+    if(!validateAuxRows(rows,rows.slice(start).map(row=>({en:row[4]||row[3]||row[2]||''})),'오답 로그'))return;
     let added = 0;
     for (let i = start; i < rows.length; i++) {
         const [date, ko, mine, fixed, ref, tags, grade] = rows[i].map(x => (x || '').trim());
@@ -3637,6 +3664,8 @@ function pickVoice(langCode) {
 }
 
 function speak(text, langCode) {
+    if(STUDY_LANG!=='en'&&langCode!=='ko-KR')langCode=STUDY_LOCALE;
+    if(langCode==='ja-JP'||langCode==='zh-CN')text=String(text).replace(/\s+/g,'');
     stopAllAudio();
     unlockAudio();                                 // 반드시 탭 직후에 동기로 호출
     if (cloudActive()) { speakCloud(text, langCode); return; }
@@ -3749,6 +3778,7 @@ function saveInlineSentenceEdit() {
         furigana:$('inline-edit-furi').value.trim(),
         mission:$('inline-edit-mission').value.trim()};
     // 기존 CSV 기록과 파일명 연결을 유지하면서 원본 문장 데이터를 갱신한다.
+    if(wrongRoom(arr)){alert('⚠️ 학습 언어가 일치하지 않습니다.');return;}
     applySentenceEdits(arr, idx, `${idx + 1}번 문장을 저장했습니다.`);
     progressFingerprint = fingerprintOf(arr, 'data');
     progressLabelText = filenameFor(progressFingerprint) || makeListLabel(arr);
@@ -3800,7 +3830,7 @@ function exportSessionCSV() {
     if (!sessionLog.length) return alert('저장할 자유작문 기록이 없습니다.');
     const rows = [['한글', '내 문장', 'DB 원문', '유사도']];
     sessionLog.forEach(r => rows.push([r.ko, r.mine, r.en, r.score]));
-    downloadCSV(rows, `영작기록_${todayTag()}.csv`);
+    downloadCSV(rows, `작문기록_${todayTag()}.csv`);
 }
 
 function returnToSetup() {
@@ -3847,19 +3877,19 @@ function migratePhraseLibrary(items) {
             ? x.examples
             : ((x.ko || x.en) ? [{ ko: x.ko || '', en: x.en || '', sourceKey: x.sourceKey || norm(x.en || '') }] : []);
         for (const ex of oldExamples) {
-            addExampleToEntry(found, ex.ko || '', ex.en || '', ex.sourceKey || norm(ex.en || ''), false);
+            addExampleToEntry(found, ex.ko || '', ex.en || '', ex.sourceKey || norm(ex.en || ''), false, ex.furigana||'');
         }
     }
     return out;
 }
 
-function addExampleToEntry(entry, ko, en, sourceKey, save = true) {
+function addExampleToEntry(entry, ko, en, sourceKey, save = true, furigana = '') {
     ko = (ko || '').trim(); en = (en || '').trim();
     sourceKey = sourceKey || norm(en);
     if (!ko && !en) return false;
     entry.examples = entry.examples || [];
     if (entry.examples.some(e => (sourceKey && e.sourceKey === sourceKey) || (norm(e.ko) === norm(ko) && norm(e.en) === norm(en)))) return false;
-    entry.examples.push({ ko, en, sourceKey });
+    entry.examples.push({ ko, en, sourceKey, furigana });
     if (save) persistPhrases();
     return true;
 }
@@ -3907,6 +3937,7 @@ function extractExampleFor(q, p) {
     const enLines = String(q.enDisplay || q.en).split('\n').map(s => s.trim()).filter(Boolean);
     const koLines = String(q.ko).split('\n').map(s => s.trim()).filter(Boolean);
     const whole = reason => ({ ko: q.ko, en: q.en, reason });
+    if(STUDY_LANG!=='en')return whole('full');
 
     if (enLines.length < 2) return whole('single');
     if (enLines.length !== koLines.length) return whole('mismatch');
@@ -3951,7 +3982,7 @@ function savePhraseFor(q, p) {
     }
     // 예문은 일부 줄만 쓰더라도, 어느 문제에서 왔는지는 문단 기준으로 기억한다
     const ex = extractExampleFor(q, p);
-    const added = addExampleToEntry(entry, ex.ko, ex.en, questionKey(q), false);
+    const added = addExampleToEntry(entry, ex.ko, ex.en, questionKey(q), false, ex.en===q.en?q.furigana||'':'');
     persistPhrases();
     renderPhraseLibrary();
     if (added) sessionStats.phrase++;
@@ -3962,7 +3993,7 @@ function phraseSavedMessage(p, added, ex) {
     if (!added) return '이미 저장된 표현·예문입니다.';
     if (ex.reason === 'partial') return `🗝️ "${p}" 저장 · 예문: ${ex.en}`;
     if (ex.reason === 'nomatch') return `🗝️ "${p}" 저장 · 문단에서 표현을 찾지 못해 문단 전체를 예문으로 넣었습니다. 보관함에서 ✎로 줄일 수 있어요.`;
-    if (ex.reason === 'mismatch') return `🗝️ "${p}" 저장 · 한국어와 영어 줄 수가 달라 문단 전체를 예문으로 넣었습니다. 보관함에서 ✎로 줄일 수 있어요.`;
+    if (ex.reason === 'mismatch') return `🗝️ "${p}" 저장 · 한국어와 학습 언어 줄 수가 달라 문단 전체를 예문으로 넣었습니다. 보관함에서 ✎로 줄일 수 있어요.`;
     return `🗝️ 핵심표현 "${p}" 저장 완료!`;
 }
 
@@ -3970,6 +4001,7 @@ function saveCurrentPhrase() {
     const q = activeQuizList[currentIndex];
     const p = $('phrase-input').value.trim();
     if (!p) return alert('저장할 핵심표현을 입력하세요.');
+    if(!validManualTarget(p))return;
     const { added, ex } = savePhraseFor(q, p);
     showPhrase(q);
     if (added && ex.reason === 'partial') {
@@ -3988,6 +4020,7 @@ function quickSavePhrase() {
     if (p === null) return;
     const trimmed = p.trim();
     if (!trimmed) return;
+    if(!validManualTarget(trimmed))return;
     const { added, ex } = savePhraseFor(q, trimmed);
     const msgZone = $('status-msg');
     msgZone.innerText = phraseSavedMessage(trimmed, added, ex);
@@ -4020,7 +4053,8 @@ function addManualExample(id) {
     const entry = phraseLibrary.find(x => x.id === id);
     if (!entry) return;
     const ko = $('exKo_' + id).value.trim(), en = $('exEn_' + id).value.trim();
-    if (!ko && !en) return alert('한글 또는 영어 예문을 입력하세요.');
+    if (!ko && !en) return alert('한국어 또는 학습 언어 예문을 입력하세요.');
+    if(!validManualTarget(en))return;
     const added = addExampleToEntry(entry, ko, en, norm(en), false);
     if (!added) return alert('이미 등록된 예문입니다.');
     persistPhrases();
@@ -4047,10 +4081,11 @@ function saveExampleEdit(id, index) {
     const koEl = $('exEditKo_' + key), enEl = $('exEditEn_' + key);
     const newKo = koEl ? koEl.value.trim() : '';
     const newEn = enEl ? cleanTarget(enEl.value) : '';
-    if (!newKo && !newEn) return alert('한글 또는 영어 예문을 입력하세요.');
+    if (!newKo && !newEn) return alert('한국어 또는 학습 언어 예문을 입력하세요.');
     // 어느 문제에서 왔는지(sourceKey)는 유지한다. 그래야 그 문제에서 핵심표현이 계속 보인다.
     const oldKey = entry.examples[index].sourceKey;
-    entry.examples[index] = { ko: newKo, en: newEn, sourceKey: oldKey || norm(newEn) };
+    if(!validManualTarget(newEn))return;
+    entry.examples[index] = { ko: newKo, en: newEn, sourceKey: oldKey || norm(newEn), furigana:entry.examples[index].en===newEn?entry.examples[index].furigana||'':'' };
     persistPhrases();
     editingExampleKey = null;
     renderPhraseLibrary();
@@ -4062,6 +4097,7 @@ function renamePhrase(id) {
     if (p === null) return;
     const t = p.trim();
     if (!t) return;
+    if(!validManualTarget(t))return;
     entry.phrase = t;
     persistPhrases();
     renderPhraseLibrary();
@@ -4082,7 +4118,7 @@ function updatePhraseButtonState() {
     const note = $('phrase-note');
     if (ready > 0) {
         note.style.display = 'block';
-        note.innerHTML = `한글·영어가 모두 있는 예문 ${ready}개로 <b>문장 훈련 / 자유작문</b>을 할 수 있습니다.`;
+        note.innerHTML = `한국어·학습 언어가 모두 있는 예문 ${ready}개로 <b>문장 훈련 / 자유작문</b>을 할 수 있습니다.`;
     } else {
         note.style.display = 'none';
     }
@@ -4117,7 +4153,7 @@ function renderPhraseLibrary() {
                     return `<div class="example-row example-row-editing">
                         <div class="example-edit-fields">
                             <input id="exEditKo_${escapeHtml(editKey)}" type="text" value="${escapeHtml(e.ko || '')}" placeholder="한글 예문">
-                            <input id="exEditEn_${escapeHtml(editKey)}" type="text" value="${escapeHtml(e.en || '')}" placeholder="영어 예문">
+                            <input id="exEditEn_${escapeHtml(editKey)}" type="text" value="${escapeHtml(e.en || '')}" placeholder="학습 언어 예문">
                         </div>
                         <div class="action-row" style="margin: 8px 0 0;">
                           <button class="btn-primary btn-mini" type="button" onclick="saveExampleEdit('${escapeHtml(x.id)}',${i})">저장</button>
@@ -4129,7 +4165,7 @@ function renderPhraseLibrary() {
                     <button class="example-edit" type="button" title="예문 수정" onclick="toggleExampleEdit('${escapeHtml(x.id)}',${i})">✎</button>
                     <button class="example-del" type="button" title="예문 삭제" onclick="removeExample('${escapeHtml(x.id)}',${i})">×</button>
                     <div class="koex">${escapeHtml(e.ko || '(한글 없음)')}</div>
-                    <div class="enex">${escapeHtml(e.en || '(영어 없음)')}</div>
+                    <div class="enex">${escapeHtml(e.en || '(학습 문장 없음)')}</div>
                  </div>`;
             }).join('')}</div>`
             : '<small>아직 저장된 예문이 없습니다.</small>';
@@ -4138,7 +4174,7 @@ function renderPhraseLibrary() {
             ? `<div class="example-editor">
                  <label class="label-small">이 표현에 예문 추가</label>
                  <input id="exKo_${escapeHtml(x.id)}" type="text" placeholder="한글 예문">
-                 <input id="exEn_${escapeHtml(x.id)}" type="text" placeholder="영어 예문">
+                 <input id="exEn_${escapeHtml(x.id)}" type="text" placeholder="학습 언어 예문">
                  <div class="action-row" style="margin: 10px 0 0;">
                    <button class="btn-primary btn-mini" type="button" onclick="addManualExample('${escapeHtml(x.id)}')">예문 저장</button>
                    <button class="btn-ghost btn-mini" type="button" onclick="toggleExampleEditor('${escapeHtml(x.id)}')">취소</button>
@@ -4180,15 +4216,15 @@ function makeChatPrompt(mode) {
     }).join('\n');
 
     const practice =
-`아래 핵심표현들을 실제로 사용할 수 있도록 영작 훈련을 시켜줘.
+`아래 핵심표현들을 실제로 사용할 수 있도록 ${STUDY_LANG==='en'?'영작':langLabel()+' 작문'} 훈련을 시켜줘.
 
 ${list}
 
 규칙:
 - 각 표현을 활용할 수 있는 새로운 한국어 상황/문장을 만들어줘.
-- 한 문제씩만 출제하고 처음에는 영어 정답을 보여주지 마.
+- 한 문제씩만 출제하고 처음에는 ${langLabel()} 정답을 보여주지 마.
 - 네가 새로운 문맥과 문장을 직접 만들어줘.
-- 내가 영어로 답하면 의미, 문법, 자연스러움을 짧게 평가해줘.
+- 내가 ${langLabel()}로 답하면 의미, 문법, 자연스러움을 짧게 평가해줘.
 - DB식 정답 하나에 맞추지 말고 자연스러운 다른 표현도 인정해줘.
 - 가능하면 내가 지정한 핵심표현을 직접 사용하도록 유도해줘.
 - 한 표현에만 치우치지 말고 선택한 표현들을 골고루 연습시켜줘.
@@ -4207,7 +4243,7 @@ ${list}
 - 어떤 핵심표현을 써야 하는지는 절대 문제에 표시하지 마.
 - 여러 표현 중 어떤 것이 적절한지 내가 스스로 판단하게 해줘.
 - 네가 새로운 문맥과 문장을 직접 만들어줘.
-- 내가 영어로 답하면 의미, 문법, 자연스러움을 짧게 평가해줘.
+- 내가 ${langLabel()}로 답하면 의미, 문법, 자연스러움을 짧게 평가해줘.
 - 핵심표현을 자연스럽게 썼는지도 확인해줘.
 - 정답이 하나뿐이라고 가정하지 말고 의미가 자연스러우면 인정해줘.
 - 틀렸다면 짧게 교정한 뒤 다음 문제를 내줘.
@@ -4239,11 +4275,11 @@ async function copyChatPrompt() {
 
 function exportPhraseCSV() {
     if (!phraseLibrary.length) return alert('저장된 핵심표현이 없습니다.');
-    const rows = [['핵심표현', '한글예문', '영어예문']];
+    const rows = [['핵심표현', '한글예문', IMPORT_LANG_NAMES[STUDY_LANG]+'예문', '읽는 법','학습언어']];
     phraseLibrary.forEach(entry => {
         const examples = Array.isArray(entry.examples) ? entry.examples : [];
-        if (examples.length) examples.forEach(ex => rows.push([entry.phrase || '', ex.ko || '', ex.en || '']));
-        else rows.push([entry.phrase || '', '', '']);
+        if (examples.length) examples.forEach(ex => rows.push([entry.phrase || '', ex.ko || '', ex.en || '', ex.furigana||'',STUDY_LANG]));
+        else rows.push([entry.phrase || '', '', '', '',STUDY_LANG]);
     });
     downloadCSV(rows, `핵심표현_${todayTag()}.csv`);
 }
@@ -4252,9 +4288,10 @@ function exportPhraseCSV() {
 function exportPhraseAsPracticeCSV() {
     const rows = [];
     phraseLibrary.forEach(entry => {
-        (entry.examples || []).forEach(ex => { if (ex.ko && ex.en) rows.push([ex.ko, ex.en]); });
+        (entry.examples || []).forEach(ex => { if (ex.ko && ex.en) rows.push([ex.ko, ex.en,ex.furigana||'']); });
     });
     if (!rows.length) return alert('연습용으로 내보낼 예문이 없습니다.');
+    rows.unshift(['한국어',IMPORT_LANG_NAMES[STUDY_LANG],STUDY_LANG==='zh'?'병음':'후리가나']);
     downloadCSV(rows, `핵심표현_연습용_${todayTag()}.csv`);
 }
 
@@ -4265,6 +4302,8 @@ function importPhraseCSV(text) {
     const head = (rows[0][0] || '').trim();
     if (head === '핵심표현' || head.toLowerCase() === 'phrase') start = 1;
 
+    const candidates=rows.slice(start).flatMap(row=>[{en:row[0]||''},{en:row[2]||'',furigana:row[3]||''}]);
+    if(!validateAuxRows(rows,candidates,'핵심표현'))return;
     let newPhrases = 0, newExamples = 0;
     for (let i = start; i < rows.length; i++) {
         const phrase = (rows[i][0] || '').trim();
@@ -4277,7 +4316,7 @@ function importPhraseCSV(text) {
             phraseLibrary.push(entry);
             newPhrases++;
         }
-        if (ko || en) { if (addExampleToEntry(entry, ko, en, norm(en), false)) newExamples++; }
+        if (ko || en) { if (addExampleToEntry(entry, ko, en, norm(en), false, rows[i][3]||'')) newExamples++; }
     }
     persistPhrases();
     renderPhraseLibrary();
