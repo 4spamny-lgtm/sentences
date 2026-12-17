@@ -1108,6 +1108,14 @@
 </div>
 
 <script>
+const STUDY_LANG = ['en','ja','es','zh'].includes(new URLSearchParams(location.search).get('lang')) ? new URLSearchParams(location.search).get('lang') : 'en';
+const STUDY_LOCALE = {en:'en-US',ja:'ja-JP',es:'es-ES',zh:'zh-CN'}[STUDY_LANG];
+const STUDY_LABEL = {en:'English',ja:'日本語',es:'Español',zh:'中文'}[STUDY_LANG];
+const studyKey = k => STUDY_LANG === 'en' ? String(k) : 'lang:'+STUDY_LANG+':'+String(k);
+const studyStorage = {getItem:k=>window.localStorage.getItem(studyKey(k)),setItem:(k,v)=>window.localStorage.setItem(studyKey(k),v),removeItem:k=>window.localStorage.removeItem(studyKey(k))};
+document.querySelectorAll('a.english-portal-link').forEach(a=>a.href='/?lang='+STUDY_LANG);
+if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 자료 분리 시험판';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
+
 /* =========================================================
    저장소 안전 래퍼
    사파리 시크릿 모드나 쿠키 차단 환경에서는 localStorage 접근 자체가
@@ -1115,21 +1123,21 @@
    ========================================================= */
 const store = {
     ok: (() => {
-        try { const k = '__t'; localStorage.setItem(k, '1'); localStorage.removeItem(k); return true; }
+        try { const k = '__t'; studyStorage.setItem(k, '1'); studyStorage.removeItem(k); return true; }
         catch (e) { return false; }
     })(),
     mem: {},
     get(key) {
-        try { return this.ok ? localStorage.getItem(key) : (this.mem[key] ?? null); }
+        try { return this.ok ? studyStorage.getItem(key) : (this.mem[key] ?? null); }
         catch (e) { return this.mem[key] ?? null; }
     },
     set(key, value) {
         this.mem[key] = String(value);
-        try { if (this.ok) localStorage.setItem(key, value); } catch (e) {}
+        try { if (this.ok) studyStorage.setItem(key, value); } catch (e) {}
     },
     remove(key) {
         delete this.mem[key];
-        try { if (this.ok) localStorage.removeItem(key); } catch (e) {}
+        try { if (this.ok) studyStorage.removeItem(key); } catch (e) {}
     },
     json(key, fallback) {
         try { return JSON.parse(this.get(key) || fallback); }
@@ -1825,6 +1833,7 @@ $('furigana-toggle').addEventListener('change', function (e) {
    ========================================================= */
 const DATA_KEY = 'sw_data_input';
 const LANG_KEY = 'sw_quiz_language';
+if(STUDY_LANG!=='en'){ $('data-input').value=''; $('quiz-language').value=STUDY_LOCALE; }
 const DEFAULT_DATA = $('data-input').value;
 let autosaveTimer = null;
 
@@ -1837,7 +1846,7 @@ function restoreSavedInput() {
         $('autosave-info').textContent = `마지막에 쓰던 문장 ${count}개를 불러왔습니다. 계속 자동 저장됩니다.`;
     }
     const lang = store.get(LANG_KEY);
-    if (lang) $('quiz-language').value = lang;
+    if (STUDY_LANG!=='en') $('quiz-language').value=STUDY_LOCALE; else if (lang) $('quiz-language').value = lang;
 }
 
 function saveInputNow() {
@@ -1984,6 +1993,7 @@ function resetDataInput() {
 }
 
 restoreSavedInput();
+if(STUDY_LANG!=='en') $('quiz-language').disabled=true;
 renderResumeBox();
 refreshSentenceEditor();
 
@@ -2357,7 +2367,7 @@ function resumeStudy(source) {
     studyTrack = (currentMode === 'free') ? 'free' : 'drill';
     sessionStats = Object.assign({ free: 0, reuse: 0, phrase: 0 }, p.stats || {});
     sessionLog = Array.isArray(p.log) ? p.log : [];
-    if (p.lang) $('quiz-language').value = p.lang;
+    if (STUDY_LANG!=='en') $('quiz-language').value=STUDY_LOCALE; else if (p.lang) $('quiz-language').value = p.lang;
 
     enterStudyUI();
     loadQuestion();
