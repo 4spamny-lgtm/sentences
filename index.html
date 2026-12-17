@@ -1114,7 +1114,7 @@ const STUDY_LABEL = {en:'English',ja:'日本語',es:'Español',zh:'中文'}[STUD
 const studyKey = k => STUDY_LANG === 'en' ? String(k) : 'lang:'+STUDY_LANG+':'+String(k);
 const studyStorage = {getItem:k=>window.localStorage.getItem(studyKey(k)),setItem:(k,v)=>window.localStorage.setItem(studyKey(k),v),removeItem:k=>window.localStorage.removeItem(studyKey(k))};
 document.querySelectorAll('a.english-portal-link').forEach(a=>a.href='/?lang='+STUDY_LANG);
-if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 자료 분리 시험판';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
+if(STUDY_LANG!=='en') { const label=document.createElement('div');label.textContent=STUDY_LABEL+' · 다국어 학습';label.style.cssText='padding:6px 12px;text-align:center;font:600 13px system-ui;color:inherit';document.body.prepend(label); }
 
 /* =========================================================
    저장소 안전 래퍼
@@ -1192,6 +1192,36 @@ function norm(s) {
         .replace(/\s+/g, ' ').trim();
 }
 function wordsOf(s) { return norm(s).split(' ').filter(Boolean); }
+// Language-specific practice only; legacy English storage keys and comparison stay unchanged.
+function practiceText(s, lang=STUDY_LANG) {
+    let t=unifyChars(s);
+    if(lang==='en') return t;
+    t=t.normalize('NFC');
+    if(lang==='ja'||lang==='zh') return t.normalize('NFKC').replace(/[\s\p{P}]/gu,'');
+    if(lang==='es') return t.replace(/[¿¡]/g,'').replace(/[.,!?;:]+$/g,'').replace(/\s+/g,' ').trim().toLocaleLowerCase('es');
+    return t;
+}
+function practiceTokens(s, lang=STUDY_LANG) {
+    const text=String(s||'').trim();
+    if(!text)return [];
+    if(lang!=='ja'&&lang!=='zh')return text.split(/\s+/);
+    if(lang==='ja'&&/\s/.test(text))return text.split(/\s+/);
+    if(typeof Intl.Segmenter!=='function')return Array.from(text);
+    const result=[];
+    for(const x of new Intl.Segmenter(lang,{granularity:'word'}).segment(text)) {
+        if(/^\s+$/.test(x.segment))continue;
+        if(!x.isWordLike&&result.length)result[result.length-1]+=x.segment;
+        else result.push(x.segment);
+    }
+    return result;
+}
+function practiceReadings(item,tokens,lang=STUDY_LANG){
+    if(lang==='zh'||!item.furigana)return [...tokens];
+    const f=item.furigana.trim().split(/\s+/);
+    if(f.length===tokens.length&&f.every((v,i)=>v.replace(/\[[^\]]*\]/g,'')===tokens[i]))return f;
+    return [...tokens];
+}
+
 
 /* =========================================================
    글자 모양 통일
@@ -1268,6 +1298,7 @@ function furiganaToHtml(furiganaStr) {
     return html;
 }
 function sentenceHtml(item) {
+    if (STUDY_LANG==='zh' && showFurigana && item && item.furigana) return escapeHtml(item.enDisplay || item.en)+'<br><small style="font-weight:normal;color:var(--text-muted)">'+escapeHtml(item.furigana)+'</small>';
     if (showFurigana && item && item.furigana && item.furigana.trim()) {
         return item.furigana.replace(/\s+/g, ' ').trim().split(' ').map(furiganaToHtml).join(' ');
     }
@@ -1275,7 +1306,7 @@ function sentenceHtml(item) {
 }
 
 /* 따옴표를 인식하는 CSV 파서 (셀 안의 쉼표·줄바꿈 보호) */
-function parseCSVText(text) {
+function parseCSVText(text, delimiter = ',') {
     const rows = [];
     let row = [], field = '', inQuotes = false;
     text = String(text).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
@@ -1287,8 +1318,8 @@ function parseCSVText(text) {
                 else inQuotes = false;
             } else field += c;
         } else {
-            if (c === '"') inQuotes = true;
-            else if (c === ',') { row.push(field); field = ''; }
+            if (c === '"' && field === '') inQuotes = true;
+            else if (c === delimiter) { row.push(field); field = ''; }
             else if (c === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
             else field += c;
         }
@@ -1308,9 +1339,9 @@ function parseCSVText(text) {
      - 그 밖의 이름이면 → 무시
    머리글이 없으면 예전과 똑같이 3번째 칸을 후리가나로 읽는다.
    ========================================================= */
-const HEADER_KO = /^(한국어|한글|ko|korean)$/i;
+const HEADER_KO = /^(한국어(?:\s*문장)?|한글(?:\s*문장)?|ko|korean)$/i;
 const HEADER_MISSION = /(미션|바꿔|mission)/i;
-const HEADER_FURI = /(후리가나|furigana|읽는\s*법|reading)/i;
+const HEADER_FURI = /(후리가나|furigana|읽는\s*법|reading|병음|pinyin)/i;
 
 function mapCsvRows(rows, push) {
     if (!rows.length) return;
@@ -1348,8 +1379,10 @@ function mapCsvRows(rows, push) {
    enDisplay: 화면용. CSV에 적힌 줄바꿈을 그대로 살림 */
 function parseDataText(text) {
     const out = [];
-    const raw = String(text).replace(/\r\n/g, '\n');
+    const raw = String(text).replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
     const push = (ko, en, furigana, mission) => {
+        const embedded = String(en || '').match(/^(.*\p{Script=Han}.*?)[ \t]*[（(]([\p{Script=Latin}\p{M}0-9\s.,!?;:'’üÜ-]+)[）)]\s*$/u);
+        if (embedded && !/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(embedded[1])) { en = embedded[1]; furigana = furigana || embedded[2]; }
         const enDisplay = cleanPrompt(en);   // 화면용: 줄바꿈 유지
         ko = cleanPrompt(ko);
         en = cleanTarget(en);                // 채점용: 한 줄로
@@ -1358,6 +1391,10 @@ function parseDataText(text) {
 
     /* 따옴표가 있으면 셀 안에 줄바꿈(=문단)이 들어 있을 수 있다.
        줄 단위로 먼저 자르면 문단이 깨지므로 통째로 CSV 파싱한다. */
+    if (raw.split('\n').filter(l=>l.trim()).slice(0,20).every(l=>l.includes('|'))) {
+        mapCsvRows(parseCSVText(raw, '|'), push);
+        return out;
+    }
     if (raw.includes('"')) {
         mapCsvRows(parseCSVText(raw), push);
         return out;
@@ -1741,23 +1778,66 @@ function discardProgress(source, fp) {
 updateFavButtonState();
 renderPhraseLibrary();
 
+const IMPORT_LANG_NAMES = {en:'영어',ja:'일본어',es:'스페인어',zh:'중국어'};
+function detectImportLanguage(items) {
+    const counts={en:0,ja:0,es:0,zh:0};
+    for(const q of items.slice(0,300)) {
+        const t=q.en, r=q.furigana||'';
+        if(/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(t+' '+r)) counts.ja++;
+        else if(/\p{Script=Han}/u.test(t)) counts.zh++;
+        else if(/[¿¡ñáéíóúü]/i.test(t)||/\b(hola|gracias|usted|buenos|buenas|estoy|tengo|quiero|puedo|dónde|cómo|por favor|una|mucho|necesito|nosotros|español)\b/i.test(t)) counts.es++;
+        else if(/\b(the|you|your|is|are|am|have|can|would|could|please|thank|what|where|how|this|that|with|my|we|they)\b/i.test(t)) counts.en++;
+    }
+    const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+    const [lang,n]=sorted[0];
+    return n>=Math.min(2,items.length)&&n>=Math.min(items.length,300)*.15&&n>sorted[1][1]*2 ? lang : null;
+}
+function chooseImportLanguage(detected, count, filename) {
+    if(detected===STUDY_LANG) return Promise.resolve(STUDY_LANG);
+    return new Promise(resolve=>{
+        const dialog=document.createElement('dialog');
+        dialog.style.cssText='max-width:min(440px,90vw);width:100%;padding:22px;border:1px solid #cbd5e0;border-radius:12px;color:#2d3748;background:white';
+        dialog.innerHTML=`<form method="dialog"><h2>${detected?'학습 언어가 일치하지 않습니다':'CSV 학습 언어를 확인해 주세요'}</h2><p>현재: ${IMPORT_LANG_NAMES[STUDY_LANG]} · 감지: ${detected?IMPORT_LANG_NAMES[detected]+' (추정)':'판별 어려움'}</p><p>${escapeHtml(filename)} · ${count}개 문장</p><p>자료를 저장할 언어를 선택하세요.</p><select id="import-target" style="width:100%;padding:8px">${Object.entries(IMPORT_LANG_NAMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select><p style="font-size:13px;color:#718096;margin:12px 0">다른 언어를 선택하면 해당 언어로 이동합니다. 기존 학습기록은 유지됩니다.</p><div style="display:flex;justify-content:flex-end;gap:8px"><button value="cancel" class="btn-secondary">취소</button><button value="ok" class="btn-primary">불러오기</button></div></form>`;
+        document.body.append(dialog); const select=dialog.querySelector('select');select.value=detected||STUDY_LANG;
+        dialog.addEventListener('close',()=>{const result=dialog.returnValue==='ok'?select.value:null;dialog.remove();resolve(result);},{once:true});
+        dialog.showModal();
+    });
+}
+function importKey(lang,key){return lang==='en'?key:'lang:'+lang+':'+key;}
+function switchWithCsv(lang, raw, parsed, name){
+    const storage=window.localStorage, dataKey=importKey(lang,DATA_KEY), namesKey=importKey(lang,CSV_NAMES_KEY), localeKey=importKey(lang,LANG_KEY), activeKey='studio.activeLang.v1';
+    const changes={}; const prior={};
+    try {
+        for(const key of [dataKey,namesKey,localeKey,activeKey]) prior[key]=storage.getItem(key);
+        if(prior[dataKey]&&prior[dataKey]!==raw&&!confirm(`${IMPORT_LANG_NAMES[lang]} 문장 공방에 기존 CSV가 있습니다. 현재 문장 목록을 새 CSV로 교체할까요? 기존 진행기록과 즐겨찾기는 유지됩니다.`)) return;
+        let names={};try{names=JSON.parse(prior[namesKey]||'{}')||{};}catch{} if(typeof names!=='object'||Array.isArray(names))names={};
+        names[fingerprintOf(parsed,'data')]=name;
+        changes[dataKey]=raw;changes[namesKey]=JSON.stringify(names);changes[localeKey]={en:'en-US',ja:'ja-JP',es:'es-ES',zh:'zh-CN'}[lang];changes[activeKey]=JSON.stringify(lang);
+        // 현재 언어의 미저장 편집을 먼저 저장한다.
+        clearTimeout(autosaveTimer);saveInputNow();
+        for(const [key,value] of Object.entries(changes)) storage.setItem(key,value);
+    }catch(e){for(const key of Object.keys(changes)){try{if(prior[key]===null)storage.removeItem(key);else storage.setItem(key,prior[key]);}catch{}}alert('저장 공간에 접근할 수 없거나 용량이 부족합니다. 언어를 전환하지 않았습니다.');return;}
+    const url=new URL(location.href);url.searchParams.set('lang',lang);url.hash='';location.assign(url.href);
+}
 $('csv-file').addEventListener('change', function (e) {
     const file = e.target.files[0];
     if (!file) return;
+    e.target.value='';
     const reader = new FileReader();
-    reader.onload = function (ev) {
-        $('data-input').value = ev.target.result;
+    reader.onerror=()=>alert('CSV 파일을 읽지 못했습니다.');
+    reader.onload = async function (ev) {
+        const raw=String(ev.target.result), parsed=parseDataText(raw);
+        if(!parsed.length){alert('읽을 수 있는 문장이 없습니다. CSV 형식 또는 UTF-8 인코딩을 확인하세요.');return;}
+        const lang=await chooseImportLanguage(detectImportLanguage(parsed),parsed.length,file.name);
+        if(!lang)return;
+        if(lang!==STUDY_LANG){switchWithCsv(lang,raw,parsed,file.name);return;}
+        clearTimeout(autosaveTimer);
+        $('data-input').value = raw;
         currentCsvName = file.name;
-        const fp = fingerprintOf(parseDataText(ev.target.result), 'data');
-        rememberCsvFilename(fp, file.name);
-        const parsed = parseDataText(ev.target.result);
+        rememberCsvFilename(fingerprintOf(parsed,'data'),file.name);
         const missions = parsed.filter(x => x.mission).length;
-        $('loaded-info').textContent = parsed.length
-            ? `${file.name} · ${parsed.length}개 문장을 불러왔습니다.${missions ? ` (바꿔 말하기 미션 ${missions}개 포함)` : ''}`
-            : `${file.name} · 읽을 수 있는 문장이 없습니다. 형식(한글,영어)을 확인하세요.`;
-        saveInputNow();
-        refreshSentenceEditor();
-        e.target.value = '';   // 같은 파일을 다시 골라도 불러오도록
+        $('loaded-info').textContent = `${file.name} · ${parsed.length}개 문장을 불러왔습니다.${missions ? ` (바꿔 말하기 미션 ${missions}개 포함)` : ''}`;
+        saveInputNow(); refreshSentenceEditor();
     };
     reader.readAsText(file, 'UTF-8');
 });
@@ -1786,11 +1866,18 @@ $('log-csv-file').addEventListener('change', function (e) {
     reader.readAsText(file, 'UTF-8');
 });
 
-$('text-answer').addEventListener('input', e => handleTypingCheck(e.target.value));
+function bindCompositionAware(el, callback){
+    let composing=false;
+    el.addEventListener('compositionstart',()=>{composing=true;});
+    el.addEventListener('compositionend',e=>{composing=false;callback(e);});
+    el.addEventListener('input',e=>{if(!composing&&!e.isComposing)callback(e);});
+}
+bindCompositionAware($('text-answer'), e => {if(!e.target.disabled)handleTypingCheck(e.target.value);});
 
-$('free-typing').addEventListener('input', function (e) {
-    const target = activeQuizList[currentIndex].en;
-    const v = unifyChars(e.target.value).replace(/\s+/g, ' ');   // 스마트 따옴표 되돌리기 + 줄바꿈은 공백으로
+bindCompositionAware($('free-typing'), function (e) {
+    if(!activeQuizList[currentIndex])return;
+    const target = practiceText(activeQuizList[currentIndex].en);
+    const v = practiceText(unifyChars(e.target.value).replace(/\s+/g, ' '));   // 스마트 따옴표 되돌리기 + 줄바꿈은 공백으로
     const s = $('free-typing-status');
     const input = e.target;
     const BASE = 'text-input-field free-textarea';
@@ -1833,6 +1920,7 @@ $('furigana-toggle').addEventListener('change', function (e) {
    ========================================================= */
 const DATA_KEY = 'sw_data_input';
 const LANG_KEY = 'sw_quiz_language';
+if(STUDY_LANG==='zh'){ const toggle=$('furigana-toggle'); if(toggle.nextSibling)toggle.nextSibling.textContent=' 병음'; }
 if(STUDY_LANG!=='en'){ $('data-input').value=''; $('quiz-language').value=STUDY_LOCALE; }
 const DEFAULT_DATA = $('data-input').value;
 let autosaveTimer = null;
@@ -1894,8 +1982,8 @@ function stepSentenceEditor(offset) {
 function serializeSentences(arr) {
     const hasMission = arr.some(x => x.mission);
     const hasFuri = arr.some(x => x.furigana);
-    const rows = [['한국어', '영어']];
-    if (hasFuri) rows[0].push('후리가나');
+    const rows = [['한국어', {en:'영어',ja:'일본어',es:'스페인어',zh:'중국어'}[STUDY_LANG]]];
+    if (hasFuri) rows[0].push(STUDY_LANG==='zh'?'병음':'후리가나');
     if (hasMission) rows[0].push('미션');
     arr.forEach(x => {
         const row = [x.ko, x.enDisplay || x.en];
@@ -2430,14 +2518,9 @@ function loadQuestion() {
     updateFavToggleBtn();
 
     const cleanEn = currentItem.en.replace(/\s+/g, ' ').trim();
-    originalWords = cleanEn.split(' ');
+    originalWords = practiceTokens(cleanEn);
 
-    if (currentItem.furigana && currentItem.furigana.trim()) {
-        const furiSplit = currentItem.furigana.replace(/\s+/g, ' ').trim().split(' ');
-        furiganaWords = (furiSplit.length === originalWords.length) ? furiSplit : [...originalWords];
-    } else {
-        furiganaWords = [...originalWords];
-    }
+    furiganaWords = STUDY_LANG==='en' ? (currentItem.furigana && currentItem.furigana.trim().split(/\s+/).length===originalWords.length ? currentItem.furigana.trim().split(/\s+/) : [...originalWords]) : practiceReadings(currentItem,originalWords);
 
     refreshFlashCard();
     buildScramblePool();
@@ -2490,8 +2573,8 @@ function refreshFlashCard() {
     const flipCard = $('flip-card');
     flipCard.classList.remove('flipped');
     $('flash-front').innerText = currentItem.ko;
-    $('flash-back').innerHTML = showFurigana && currentItem.furigana && currentItem.furigana.trim()
-        ? furiganaWords.map(furiganaToHtml).join(' ')
+    $('flash-back').innerHTML = STUDY_LANG==='zh' ? sentenceHtml(currentItem) : showFurigana && currentItem.furigana && currentItem.furigana.trim()
+        ? sentenceHtml(currentItem)
         : escapeHtml(currentItem.enDisplay || originalWords.join(' '));
 }
 
@@ -2601,9 +2684,10 @@ function syncModeUI() {
    실시간 타이핑형
    ========================================================= */
 function handleTypingCheck(rawValue) {
-    const targetSentence = activeQuizList[currentIndex].en;
+    if(!activeQuizList[currentIndex])return;
+    const targetSentence = practiceText(activeQuizList[currentIndex].en);
     // 아이폰·맥이 자동으로 바꿔 놓은 따옴표를 원래 모양으로 되돌려 비교한다
-    const currentValue = unifyChars(rawValue);
+    const currentValue = practiceText(rawValue);
     const inputField = $('text-answer');
     const msgZone = $('status-msg');
 
@@ -2638,7 +2722,7 @@ function buildScramblePool() {
 
     let indices = originalWords.map((_, i) => i);
     // 단어 카드는 대소문자 및 문장부호와 관계없이 알파벳 순으로 배치
-    indices.sort((a, b) => originalWords[a].localeCompare(originalWords[b], 'en', { sensitivity: 'base', ignorePunctuation: true }) || a - b);
+    indices.sort((a, b) => originalWords[a].localeCompare(originalWords[b], STUDY_LANG, { sensitivity: 'base', ignorePunctuation: true }) || a - b);
 
     indices.forEach((wordIndex, displayIndex) => {
         const word = originalWords[wordIndex];
@@ -2654,10 +2738,12 @@ function buildScramblePool() {
 
 function attemptSelectWord(word, cardId) {
     const card = $(cardId);
+    if(!card||card.classList.contains('used'))return;
     const currentTargetIndex = document.querySelectorAll('#user-assembled-zone .word-card').length;
     const correctTargetWord = originalWords[currentTargetIndex];
     const msgZone = $('status-msg');
 
+    if(correctTargetWord===undefined)return;
     if (word === correctTargetWord) {
         card.classList.add('used');
         const zone = $('user-assembled-zone');
@@ -3572,7 +3658,8 @@ function speakLocal(text, langCode) {
 
 function playCurrentAudio() {
     if (activeQuizList.length === 0) return;
-    speak(activeQuizList[currentIndex].en, $('quiz-language').value);
+    const text=activeQuizList[currentIndex].en;
+    speak(STUDY_LANG==='ja'||STUDY_LANG==='zh'?text.replace(/\s+/g,''):text, $('quiz-language').value);
 }
 
 function toggleVoicePanel() {
