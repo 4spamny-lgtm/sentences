@@ -3392,8 +3392,8 @@ const cloudCache = new Map();     // 같은 문장을 두 번 결제하지 않�
 let audioPlayer = null;
 let audioUnlocked = false;
 
-function cloudKey() { return cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_KEY_STORE) || ''; }
-function cloudActive() { return cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_ON_STORE) === '1' && !!cloudKey(); }
+function cloudKey() { return cloudStore.get(CLOUD_KEY_STORE) || ''; }
+function cloudActive() { return cloudStore.get(CLOUD_ON_STORE) === '1' && !!cloudKey(); }
 function cloudLang(langCode) { return CLOUD_LANG_MAP[langCode] || langCode; }
 
 function setCloudStatus(msg) {
@@ -3472,8 +3472,8 @@ async function loadCloudVoices() {
 function saveCloudKey() {
     const val = ($('cloud-tts-key').value || '').trim();
     if (!val) { setCloudStatus('키가 비어 있습니다.'); return; }
-    cloudcloudStore.set(CLOUD_KEY_STORE, val);
-    cloudcloudStore.set(CLOUD_ON_STORE, '1');
+    cloudStore.set(CLOUD_KEY_STORE, val);
+    cloudStore.set(CLOUD_ON_STORE, '1');
     $('cloud-tts-enable').checked = true;
     unlockAudio();                                // 버튼을 누른 김에 오디오 잠금도 푼다
     loadCloudVoices();
@@ -3481,7 +3481,7 @@ function saveCloudKey() {
 
 function onCloudToggle() {
     const on = $('cloud-tts-enable').checked;
-    cloudcloudStore.set(CLOUD_ON_STORE, on ? '1' : '0');
+    cloudStore.set(CLOUD_ON_STORE, on ? '1' : '0');
     $('cloud-tts-fields').style.display = on ? 'block' : 'none';
     if (on) {
         unlockAudio();
@@ -3496,7 +3496,7 @@ function onCloudToggle() {
 function initCloudUI() {
     const box = $('cloud-tts-enable');
     if (!box) return;
-    const on = cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_ON_STORE) === '1';
+    const on = cloudStore.get(CLOUD_ON_STORE) === '1';
     box.checked = on;
     $('cloud-tts-fields').style.display = on ? 'block' : 'none';
     if (cloudKey()) $('cloud-tts-key').value = cloudKey();
