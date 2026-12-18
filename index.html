@@ -3378,6 +3378,10 @@ function showFirstLetterHint() {
    ========================================================= */
 const CLOUD_KEY_STORE = 'sw_gtts_key';
 const CLOUD_ON_STORE = 'sw_gtts_on';
+    const cloudStore = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YQAAAAA=';
 
 /* 앱의 언어 코드 → 구글이 쓰는 코드. 중국어만 다르다. */
@@ -3388,8 +3392,8 @@ const cloudCache = new Map();     // 같은 문장을 두 번 결제하지 않�
 let audioPlayer = null;
 let audioUnlocked = false;
 
-function cloudKey() { return store.get(CLOUD_KEY_STORE) || ''; }
-function cloudActive() { return store.get(CLOUD_ON_STORE) === '1' && !!cloudKey(); }
+function cloudKey() { return cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_KEY_STORE) || ''; }
+function cloudActive() { return cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_ON_STORE) === '1' && !!cloudKey(); }
 function cloudLang(langCode) { return CLOUD_LANG_MAP[langCode] || langCode; }
 
 function setCloudStatus(msg) {
@@ -3468,8 +3472,8 @@ async function loadCloudVoices() {
 function saveCloudKey() {
     const val = ($('cloud-tts-key').value || '').trim();
     if (!val) { setCloudStatus('키가 비어 있습니다.'); return; }
-    store.set(CLOUD_KEY_STORE, val);
-    store.set(CLOUD_ON_STORE, '1');
+    cloudcloudStore.set(CLOUD_KEY_STORE, val);
+    cloudcloudStore.set(CLOUD_ON_STORE, '1');
     $('cloud-tts-enable').checked = true;
     unlockAudio();                                // 버튼을 누른 김에 오디오 잠금도 푼다
     loadCloudVoices();
@@ -3477,7 +3481,7 @@ function saveCloudKey() {
 
 function onCloudToggle() {
     const on = $('cloud-tts-enable').checked;
-    store.set(CLOUD_ON_STORE, on ? '1' : '0');
+    cloudcloudStore.set(CLOUD_ON_STORE, on ? '1' : '0');
     $('cloud-tts-fields').style.display = on ? 'block' : 'none';
     if (on) {
         unlockAudio();
@@ -3492,7 +3496,7 @@ function onCloudToggle() {
 function initCloudUI() {
     const box = $('cloud-tts-enable');
     if (!box) return;
-    const on = store.get(CLOUD_ON_STORE) === '1';
+    const on = cloudcloudcloudcloudcloudcloudcloudcloudStore.get(CLOUD_ON_STORE) === '1';
     box.checked = on;
     $('cloud-tts-fields').style.display = on ? 'block' : 'none';
     if (cloudKey()) $('cloud-tts-key').value = cloudKey();
