@@ -4587,7 +4587,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const box=document.createElement('div');
  box.className='resume-inner';box.style.marginBottom='14px';
  box.innerHTML='<div class="resume-text"><b id="rv-title"></b><span class="desc" id="rv-desc" style="margin:4px 0 0;"></span></div><div class="resume-actions"><button class="btn-primary btn-mini" id="rv-start" type="button">▶ 복습 시작</button></div>';
- const card=$('setup-card');card.insertBefore(box,card.querySelector('.sw-library'));
+ const card=$('setup-card');card.insertBefore(box,card.querySelector('.sw-library'));card.insertBefore($('resume-box'),card.querySelector('.sw-library'));
 
  function render(){
   const all=Object.values(load()).filter(r=>r&&r.ko&&r.en),now=Date.now(),due=all.filter(r=>r.due<=now).length;
