@@ -4652,11 +4652,11 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 #setup-card button:not(.link-btn),#sw-archive button:not(.link-btn):not(.example-edit):not(.example-del):not(.log-del){min-height:38px;font-size:13px;padding:8px 12px;border-radius:8px}
 #sw-archive .fav-row,#sw-archive .action-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
 /* 오늘 할 것 */
-#setup-card .sw-today{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#setup-card .sw-today{display:grid;grid-template-columns:2fr 3fr;gap:10px}
 #setup-card .sw-today button{min-height:68px;padding:10px 14px;border-radius:12px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-width:0}
 #setup-card .sw-today button b{font-size:16px}
 #setup-card .sw-today button small{display:block;width:100%;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#setup-card .sw-today .sw-review-btn{background:#fef3c7;color:#92400e}
+#setup-card .sw-today .sw-review-btn{background:#ed8936;color:#fff}
 #setup-card .sw-today .sw-continue-btn{background:var(--primary-color);color:#fff}
 /* 새로 시작 */
 #setup-card .sw-library{margin:0}
@@ -4737,7 +4737,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
    $('sw-review-sub').textContent=n?n+'문장':'지금은 없음';
    const t=latest();
    $('sw-continue-btn').disabled=!t;
-   $('sw-continue-sub').textContent=t?nameOf(t)+' · '+t.p.index+'/'+t.p.total:'이어서 할 학습이 없습니다';
+   $('sw-continue-sub').textContent=t?t.p.index+'/'+t.p.total+' · '+nameOf(t):'이어서 할 학습이 없습니다';
    more.style.display=resume.children.length?'':'none';
   }catch(e){}
  }
