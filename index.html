@@ -4660,11 +4660,12 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 #setup-card .sw-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #setup-card .sw-others:empty{display:none}
 #setup-card .sw-others button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-#setup-card .sw-continue-col{display:flex;flex-direction:column;gap:6px;min-width:0}
-#setup-card .sw-today .sw-review-btn{align-self:start}
+#setup-card .sw-continue-col{display:flex;flex-direction:column;justify-content:center;gap:8px;min-width:0;background:var(--primary-color);border-radius:12px;padding:12px}
+#setup-card .sw-today .sw-continue-btn{background:transparent;min-height:0;padding:0 2px;pointer-events:none}
+#setup-card .sw-today .sw-continue-btn:disabled{opacity:1}
 #setup-card .sw-today .sw-others{display:flex;flex-direction:column;gap:6px;margin:0}
 #setup-card .sw-today .sw-others:empty{display:none}
-#setup-card .sw-today .sw-others button{display:block;width:100%;min-height:40px;padding:8px 14px;border-radius:10px;background:#ebf8ff;border:1px solid #bee3f8;color:#2b6cb0;font-size:13px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setup-card .sw-today .sw-others button{display:block;width:100%;min-height:40px;padding:8px 12px;border-radius:9px;background:#ebf8ff;border:0;color:#2b6cb0;font-size:13px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     
     /* 새로 시작 */
 #setup-card .sw-library{margin:0}
@@ -4758,9 +4759,10 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
    $('sw-review-sub').textContent=n?n+'문장':'지금은 없음';
    list=recent();
    $('sw-continue-btn').disabled=!list.length;
-   $('sw-continue-sub').textContent=list.length?textOf(list[0]):'이어서 할 학습이 없습니다';
+      $('sw-continue-sub').textContent=list.length?'':'이어서 할 학습이 없습니다';
+   $('sw-continue-sub').style.display=list.length?'none':'block';
    others.replaceChildren();
-   list.slice(1,4).forEach(t=>{
+   list.slice(0,3).forEach(t=>{
     const b=document.createElement('button');b.type='button';b.className='btn-ghost';
     b.textContent='▶ '+textOf(t);b.onclick=()=>go(t);others.append(b);
    });
