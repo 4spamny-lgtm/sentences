@@ -645,13 +645,12 @@
 @media(max-width:480px){.studio-nav{gap:5px}.studio-nav select{font-size:12px;max-width:105px;padding:3px 5px}.english-portal-heading h1{font-size:clamp(19px,5vw,26px)}}
 </style></head>
 <body>
-
 <div class="container">
-    <div class="english-portal-heading"><h1 id="app-title" role="button" tabindex="0" onclick="goHome()"
+    <div class="english-portal-heading" style="margin-bottom:20px"><h1 id="app-title" role="button" tabindex="0" onclick="goHome()"
         onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();goHome();}"
-        title="홈으로 이동">🛠️ 문장 공방</h1><div class="studio-nav"><select class="studio-lang-select" aria-label="학습 언어 변경" title="학습 언어 변경"><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="zh">中文</option></select><a class="english-portal-link" href="/" title="통합 메인으로 이동" aria-label="통합 메인으로 이동"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a></div></div>
-<div class="english-portal-heading" style="margin-bottom:20px">
-
+        title="홈으로 이동">🛠️ 문장 공방</h1>
+    <div class="studio-nav"><select class="studio-lang-select" aria-label="학습 언어 변경" title="학습 언어 변경"><option value="en">English</option><option value="ja">日本語</option><option value="es">Español</option><option value="zh">中文</option></select><a class="english-portal-link" href="/" title="통합 메인으로 이동" aria-label="통합 메인으로 이동"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></a></div></div>
+    
     <!-- ============ 설정 ============ -->
     <div class="card" id="setup-card">
         <h2>⚙️ 학습 설정</h2>
