@@ -4774,5 +4774,22 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  sync();update();
 })();
 </script>
+    <script>
+/* Word Garden 단어장 형식(word,meaning,language,reading)도 읽는다 */
+(()=>{
+ const old=mapCsvRows;
+ mapCsvRows=function(rows,push){
+  const head=(rows[0]||[]).map(c=>String(c||'').trim().toLowerCase());
+  if(head[0]==='word'&&head[1]==='meaning'){
+   const ri=head.indexOf('reading');
+   rows=[['한국어','학습','후리가나'],...rows.slice(1).map(r=>{
+    const w=String(r[0]||'').trim(),rd=ri>=0?String(r[ri]||'').trim():'';
+    return [r[1],w,/[一-龯々]/.test(w)&&rd&&rd!==w?w+'['+rd+']':''];
+   })];
+  }
+  return old.call(this,rows,push);
+ };
+})();
+</script>
 </body>
 </html>
