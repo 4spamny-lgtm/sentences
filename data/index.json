@@ -6,7 +6,7 @@
       "lang": "es",
       "title": "스페인어 기초 단어",
       "count": 690,
-      "path": "es_vocab_basic.csv",
+      "path": "es/es_vocab_basic.csv",
       "format": "csv",
       "reading": null
     },
@@ -15,7 +15,7 @@
       "lang": "ja",
       "title": "일본어 기초 단어",
       "count": 689,
-      "path": "ja_vocab_basic.csv",
+      "path": "ja/ja_vocab_basic.csv",
       "format": "csv",
       "reading": "furigana"
     },
