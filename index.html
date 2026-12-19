@@ -4971,5 +4971,60 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  };
 })();
 </script>
+
+    <style>
+@media(max-width:799px){#drill-mode-selector .mode-btn{flex:1 1 30%;font-size:13px;padding:9px 4px}}
+</style>
+<script>
+/* 이름 정리 + 학습 화면에 따라 쓰기 연결 */
+(()=>{
+ const setText=(id,t)=>{const e=$(id);if(e)e.textContent=t;};
+ setText('mode-choice-btn','🔘 고르기');setText('mode-write-btn','⌨️ 타이핑');setText('mode-click-btn','🧩 순서 맞추기');
+ setText('mode-flash-btn','🃏 카드');setText('mode-free-btn','✍️ 직접 작문');
+ const home=['🗂️ 문제 풀기','✍️ 직접 작문','📝 따라 쓰기'];
+ document.querySelectorAll('#setup-card .track-card button').forEach((b,i)=>{if(home[i])b.textContent=home[i];});
+ setText('fav-study-btn','🗂️ 문제 풀기');setText('phrase-study-btn','🗂️ 문제 풀기');setText('phrase-free-btn','✍️ 직접 작문');
+ const favFree=[...document.querySelectorAll('#favorites-card button')].find(b=>(b.getAttribute('onclick')||'').includes("'fav', 'free'"));
+ if(favFree)favFree.textContent='✍️ 직접 작문';
+ const head=document.querySelector('#sentence-practice-card .sp-head');
+ if(!head)return;
+ const title=head.querySelector('h2');if(title)title.textContent='따라 쓰기';
+
+ /* 따라 쓰기 화면에서 문제로 돌아가는 버튼 */
+ const backBtn=document.createElement('button');backBtn.type='button';backBtn.className='btn-primary btn-mini';
+ backBtn.textContent='← 문제로 돌아가기';backBtn.style.display='none';
+ head.insertBefore(backBtn,head.querySelector('button'));
+ backBtn.onclick=()=>{
+  $('sentence-practice-card').hidden=true;document.body.classList.remove('sp-open');
+  $('study-card').style.display='block';backBtn.style.display='none';window.scrollTo(0,0);
+ };
+ const oldOpen=openSentencePractice;
+ openSentencePractice=function(...a){backBtn.style.display='none';return oldOpen.apply(this,a);};
+
+ /* 학습 화면에서 따라 쓰기 열기: 지금 풀던 목록 그대로 보여 준다 */
+ function openFromStudy(){
+  if(!activeQuizList.length)return;
+  const data=progressSource==='data'?libSlice(parseDataText($('data-input').value.trim())):activeQuizList.slice();
+  if(!data.length)return alert('연습할 문장이 없습니다.');
+  saveProgress();stopAllAudio();
+  const occ=new Map();
+  spRows=data.map((q,i)=>{const base=JSON.stringify([q.ko,q.en]),n=occ.get(base)||0;occ.set(base,n+1);return {...q,key:JSON.stringify([base,n]),number:i+1};});
+  spCounts=store.json(SP_COUNTS,'{}');if(!spCounts||typeof spCounts!=='object'||Array.isArray(spCounts))spCounts={};
+  spUndoStack=[];spPadKey='sw_sentence_practice_pad_'+fingerprintOf(data,'data');
+  $('sp-pad').value=store.get(spPadKey)||'';
+  $('sp-target').value=store.get('sw_sentence_practice_target')||'5';if(!$('sp-target').value)$('sp-target').value='5';
+  $('sp-order').value='sequential';$('sp-lang').value='both';$('sp-filter').value='all';$('sp-search').value='';
+  $('study-card').style.display='none';
+  $('sentence-practice-card').hidden=false;document.body.classList.add('sp-open');
+  backBtn.style.display='';spSort();window.scrollTo(0,0);
+  /* 지금 풀던 문장 위치로 목록을 내려 준다 */
+  const at=progressSource==='data'?progressOrder[currentIndex]:currentIndex,list=$('sp-list'),rowEl=list.children[at];
+  if(rowEl)list.scrollTop=rowEl.offsetTop-list.offsetTop;
+ }
+ const cbtn=document.createElement('div');cbtn.className='mode-btn';cbtn.id='mode-copy-btn';cbtn.textContent='📝 따라 쓰기';
+ cbtn.onclick=openFromStudy;$('drill-mode-selector').append(cbtn);
+})();
+</script>
+    
 </body>
 </html>
