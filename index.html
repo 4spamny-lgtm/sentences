@@ -2827,8 +2827,6 @@ function toggleFlashFlip() {
     const msgZone = $('status-msg');
 
     if (isFlipped) {
-        msgZone.innerText = '🎉 정답 확인! 카드를 다시 클릭하면 앞면으로 돌아갑니다.';
-        msgZone.style.color = 'var(--success-color)';
         stopAllAudio();
         playCurrentAudio();
         showMissionBox();
