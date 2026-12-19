@@ -4587,7 +4587,9 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const box=document.createElement('div');
  box.className='resume-inner';box.style.marginBottom='14px';
  box.innerHTML='<div class="resume-text"><b id="rv-title"></b><span class="desc" id="rv-desc" style="margin:4px 0 0;"></span></div><div class="resume-actions"><button class="btn-primary btn-mini" id="rv-start" type="button">▶ 복습 시작</button></div>';
- const card=$('setup-card');card.insertBefore(box,card.querySelector('.sw-library'));card.insertBefore($('resume-box'),card.querySelector('.sw-library'));
+ const card=$('setup-card'),lib=card.querySelector('.sw-library');
+ card.insertBefore(box,lib);
+ card.insertBefore($('resume-box'),lib);      // 이어서 하기를 복습 바로 아래로
 
  function render(){
   const all=Object.values(load()).filter(r=>r&&r.ko&&r.en),now=Date.now(),due=all.filter(r=>r.due<=now).length;
@@ -4624,7 +4626,81 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  switchMode=function(mode){if(progressSource==='review'&&mode!=='free')store.set(MODE_KEY,mode);return oldSwitch.apply(this,arguments);};
  const oldSetup=returnToSetup;
  returnToSetup=function(...a){const r=oldSetup.apply(this,a);render();return r;};
+
+ /* 지금 못 잇는 기록(다른 자료 등)은 접어 둔다 */
+ const oldResume=renderResumeBox;
+ renderResumeBox=function(...a){
+  const rb=$('resume-box'),wasOpen=!!rb.querySelector('details[open]');
+  const r=oldResume.apply(this,a);
+  const rows=[...rb.querySelectorAll('.resume-inner.muted')];
+  if(rows.length){
+   const d=document.createElement('details');d.open=wasOpen;d.style.marginTop='10px';
+   const s=document.createElement('summary');s.className='desc';s.style.cursor='pointer';s.style.margin='0';
+   s.textContent='다른 자료의 기록 '+rows.length+'개 보기';
+   d.append(s);rows.forEach(x=>{x.style.marginTop='10px';d.append(x);});rb.append(d);
+  }
+  return r;
+ };
+ renderResumeBox();
  render();
+})();
+</script>
+
+    <style>
+#setup-card .sw-sec,#sw-archive .sw-sec{font-size:17px;font-weight:700;margin:24px 0 10px;color:var(--text-color)}
+#setup-card .sw-sec.first,#sw-archive .sw-sec{margin-top:0}
+#setup-card .sw-library h3,#setup-card .study-setup-head>.label-small{font-size:14px;font-weight:700;color:var(--text-color);letter-spacing:0;margin:0}
+.sw-fold{border:1px solid var(--border-color);border-radius:10px;padding:12px 14px;margin-top:10px;background:#fff}
+.sw-fold>summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--text-color)}
+.sw-fold>summary .count-badge{margin-left:6px}
+.sw-fold>.setup-block{border:0;margin:0;padding:12px 0 0}
+.sw-fold>.card{box-shadow:none;border:0;padding:12px 0 0;margin:0;background:transparent}
+.sw-fold .clickable-title{font-size:14px}
+#errorlog-card .section-title h2{display:none}
+</style>
+<script>
+/* 메인 화면 개편: 오늘 할 것 / 새로 시작 / 보관함 */
+(()=>{
+ const card=$('setup-card');if(!card)return;
+ const kids=[...card.children];
+ const [modeB,fileB,voiceB]=kids.filter(e=>e.classList.contains('setup-block'));
+ const lib=card.querySelector('.sw-library'),resume=$('resume-box');
+ if(!modeB||!fileB||!voiceB||!lib||!resume)return;
+ const h=(t,first)=>{const e=document.createElement('h2');e.className='sw-sec'+(first?' first':'');e.textContent=t;return e;};
+ const fold=(title,node)=>{const d=document.createElement('details');d.className='sw-fold';const s=document.createElement('summary');s.textContent=title;d.append(s,node);return d;};
+
+ const oldTitle=kids.find(e=>e.tagName==='H2');if(oldTitle)oldTitle.style.display='none';
+ [fileB,voiceB].forEach(b=>{const l=b.children[0];if(l&&l.classList.contains('label-small'))l.style.display='none';});
+
+ /* 문장 수정·추가·삭제 패널은 숨기고, 수정본 다운로드 버튼만 남긴다 */
+ const editor=$('sentence-editor');
+ if(editor){
+  const dl=editor.querySelector('button[onclick="exportEditedSentences()"]'),row=fileB.querySelector(':scope > .row-between');
+  if(dl&&row)row.append(dl);
+  editor.style.display='none';
+ }
+
+ const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;
+ card.append(h('오늘 할 것',true));
+ if(rv)card.append(rv);
+ card.append(resume,h('새로 시작'),lib,modeB,fold('📁 자료 추가·편집',fileB),fold('🔊 음성 설정',voiceB));
+
+ /* 보관함: 즐겨찾기 · 핵심표현 · 오답 로그 */
+ const arch=document.createElement('div');arch.className='card';arch.id='sw-archive';
+ arch.append(h('보관함'));
+ card.after(arch);
+ [['favorites-card','⭐ 즐겨찾기','fav-count'],['phrase-library-card','🗝️ 핵심표현 보관함','phrase-count'],['errorlog-card','📊 오답 로그','log-count']].forEach(([id,title,cnt])=>{
+  const c=$(id);if(!c)return;
+  const d=document.createElement('details');d.className='sw-fold';
+  const s=document.createElement('summary');s.append(title+' ');
+  if($(cnt))s.append($(cnt));
+  d.append(s,c);arch.append(d);
+ });
+ /* 학습 화면에서는 보관함 전체를 함께 숨긴다 */
+ const fav=$('favorites-card');
+ const sync=()=>{arch.style.display=fav.style.display==='none'?'none':'';};
+ new MutationObserver(sync).observe(fav,{attributes:true,attributeFilter:['style']});
+ sync();
 })();
 </script>
 </body>
