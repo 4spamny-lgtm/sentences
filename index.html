@@ -4657,6 +4657,9 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 #setup-card .sw-today button small{display:block;width:100%;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #setup-card .sw-today .sw-review-btn{background:#38a169;color:#fff}
 #setup-card .sw-today .sw-continue-btn{background:var(--primary-color);color:#fff}
+#setup-card .sw-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#setup-card .sw-others:empty{display:none}
+#setup-card .sw-others button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
 /* 새로 시작 */
 #setup-card .sw-library{margin:0}
 #setup-card .sw-library h3{font-size:14px;font-weight:700}
@@ -4674,7 +4677,6 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 .sw-fold>summary .count-badge{margin-left:6px}
 .sw-fold>.setup-block{border:0;margin:0;padding:12px 0 0}
 .sw-fold>.card{box-shadow:none;border:0;padding:12px 0 0;margin:0;background:transparent}
-.sw-fold>#resume-box{margin:12px 0 0}
 #sw-archive .section-title h2{display:none}
 </style>
 <script>
@@ -4700,12 +4702,13 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   editor.style.display='none';
  }
 
- /* 오늘 할 것: 복습 + 계속 학습 */
+ /* 오늘 할 것: 복습 + 계속 학습(하던 학습 여러 개) */
  const today=document.createElement('div');today.className='sw-today';
  today.innerHTML='<button type="button" class="sw-review-btn" id="sw-review-btn"><b>🔁 복습</b><small id="sw-review-sub"></small></button><button type="button" class="sw-continue-btn" id="sw-continue-btn"><b>▶ 계속 학습</b><small id="sw-continue-sub"></small></button>';
+ const others=document.createElement('div');others.className='sw-others';
  const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;if(rv)rv.style.display='none';
- const more=fold('📋 이어서 할 수 있는 다른 학습',resume);
- card.append(h('📌 오늘 할 것',true),today,more,h('🚀 새로 시작'),lib,fold('🔊 음성 설정',voiceB));
+ const hold=document.createElement('div');hold.style.display='none';hold.append(resume);   /* 기존 기록 목록은 숨겨 둔다 */
+ card.append(h('📌 오늘 할 것',true),today,others,hold,h('🚀 새로 시작'),lib,fold('🔊 음성 설정',voiceB));
 
  /* 새로 시작: 학습자료 박스 안에 버튼 3개 */
  lib.insertBefore(modeB,manage);
@@ -4716,39 +4719,46 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  if(range&&bar&&$('lib-progress-text')){range.append($('lib-progress-text'));bar.style.display='none';}
 
  function dueCount(){const d=store.json('sw_review_v1','{}'),now=Date.now();return d&&typeof d==='object'?Object.values(d).filter(r=>r&&r.ko&&r.en&&r.due<=now).length:0;}
- /* 가장 최근에 하던 학습. 다른 자료였다면 그 자료로 바꿔서 잇는다 */
- function latest(){
+ /* 하던 학습 목록(최근 순). 다른 자료였다면 그 자료로 바꿔서 잇는다 */
+ function recent(){
   const c=[];
   for(const s of ['data','fav','phrase'])if(pendingProgress[s])c.push({src:s,p:pendingProgress[s]});
   const cur=pendingProgress.data&&pendingProgress.data.fp,entries=[...(libBuiltins||[]),...libList()];
   for(const p of readDataList()){
    if(p.fp===cur)continue;
    const e=entries.find(x=>{const m=libMeta(x.id);return m.fp===p.fp||m.rangeFp===p.fp;});
-   if(e)c.push({src:'data',p,entry:e});
+   if(e&&e.id!==libActive&&!c.some(t=>t.entry&&t.entry.id===e.id))c.push({src:'data',p,entry:e});
   }
-  return c.sort((a,b)=>(b.p.at||0)-(a.p.at||0))[0]||null;
+  return c.sort((a,b)=>(b.p.at||0)-(a.p.at||0));
  }
  const nameOf=t=>t.src==='fav'?'즐겨찾기':t.src==='phrase'?'핵심표현':(t.entry?t.entry.title:(filenameFor(t.p.fp)||t.p.label||'문장 데이터'));
- function update(){
-  try{
-   const n=dueCount();
-   $('sw-review-btn').disabled=!n||!$('rv-start');
-   $('sw-review-sub').textContent=n?n+'문장':'지금은 없음';
-   const t=latest();
-   $('sw-continue-btn').disabled=!t;
-   $('sw-continue-sub').textContent=t?t.p.index+'/'+t.p.total+' · '+nameOf(t):'이어서 할 학습이 없습니다';
-   resume.querySelectorAll('details').forEach(d=>{d.style.display='none';});    const live=resume.querySelectorAll('.resume-inner:not(.muted)').length;    more.style.display=live>1?'':'none';
-  }catch(e){}
- }
- $('sw-review-btn').onclick=()=>{const b=$('rv-start');if(b)b.click();};
- $('sw-continue-btn').onclick=async()=>{
-  const t=latest();if(!t)return;
+ const textOf=t=>t.p.index+'/'+t.p.total+' · '+nameOf(t);
+ async function go(t){
+  if(!t)return;
   if(t.entry){
    if(!(await libSelect(t.entry.id)))return;
    if(!pendingProgress.data)return alert('이어서 할 기록을 찾지 못했습니다. 학습 범위를 확인해 주세요.');
   }
   resumeStudy(t.src);
- };
+ }
+ let list=[];
+ function update(){
+  try{
+   const n=dueCount();
+   $('sw-review-btn').disabled=!n||!$('rv-start');
+   $('sw-review-sub').textContent=n?n+'문장':'지금은 없음';
+   list=recent();
+   $('sw-continue-btn').disabled=!list.length;
+   $('sw-continue-sub').textContent=list.length?textOf(list[0]):'이어서 할 학습이 없습니다';
+   others.replaceChildren();
+   list.slice(1,4).forEach(t=>{
+    const b=document.createElement('button');b.type='button';b.className='btn-ghost';
+    b.textContent='▶ '+textOf(t);b.onclick=()=>go(t);others.append(b);
+   });
+  }catch(e){}
+ }
+ $('sw-review-btn').onclick=()=>{const b=$('rv-start');if(b)b.click();};
+ $('sw-continue-btn').onclick=()=>go(list[0]);
  const oldResume=renderResumeBox;renderResumeBox=function(...a){const r=oldResume.apply(this,a);update();return r;};
  const oldLib=libRender;libRender=function(...a){const r=oldLib.apply(this,a);update();return r;};
  const oldSetup=returnToSetup;returnToSetup=function(...a){const r=oldSetup.apply(this,a);update();return r;};
@@ -4773,6 +4783,11 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  sync();update();
 })();
 </script>
+
+
+
+
+    
     <script>
 /* Word Garden 단어장 형식(word,meaning,language,reading)도 읽는다 */
 (()=>{
