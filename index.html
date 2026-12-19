@@ -4791,5 +4791,119 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  };
 })();
 </script>
+
+    <style>
+.sw-choice-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.sw-choice{background:#fff;border:2px solid var(--border-color);border-radius:10px;padding:14px 10px;font-size:17px;font-weight:600;min-height:58px;color:var(--text-color);white-space:pre-wrap;line-height:1.5}
+.sw-choice:disabled{opacity:1;cursor:default}
+.sw-choice.right{background:#f0fff4;border-color:var(--success-color);color:#22543d}
+.sw-choice.wrong{background:#fff5f5;border-color:var(--fail-color);color:#c53030}
+.sw-choice rt,.korean-text rt{font-size:.55em;color:var(--text-muted);font-weight:400}
+.sw-dir-row{display:flex;justify-content:flex-end;margin-bottom:10px}
+@media(max-width:560px){.sw-choice-grid{grid-template-columns:1fr}.sw-choice{font-size:16px;min-height:50px}}
+</style>
+<script>
+/* 뜻 고르기(4지선다, 양방향) + 플래시카드 앞면 바꾸기 */
+(()=>{
+ const KEY='sw_review_v1',DAY=86400000,INT=[1,3,7,14,30,60];
+ const dir=()=>store.get('sw_choice_dir')==='k2f'?'k2f':'f2k';
+ const flashDir=()=>store.get('sw_flash_dir')==='f2k'?'f2k':'k2f';
+ let st=null,timer=null;
+
+ /* 복습 기록 (복습 블록과 같은 규칙) */
+ function apply(q,res){
+  const k=norm(q.en);if(!k)return;
+  const d=store.json(KEY,'{}'),db=d&&typeof d==='object'&&!Array.isArray(d)?d:{};
+  const now=Date.now(),t=new Date();t.setHours(0,0,0,0);const day=t.getTime();
+  let r=db[k];
+  if(!r)r=db[k]={s:0,due:res==='fail'?now:day+DAY};
+  else{const was=r.due<=now;if(res==='fail'){r.s=0;r.due=now;}else if(was){r.s=Math.min(r.s+1,INT.length-1);r.due=day+INT[r.s]*DAY;}}
+  r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;
+  store.set(KEY,JSON.stringify(db));
+ }
+
+ /* 모드 버튼과 보기 영역 */
+ const sel=$('drill-mode-selector');
+ const mbtn=document.createElement('div');mbtn.className='mode-btn';mbtn.id='mode-choice-btn';mbtn.textContent='🔘 뜻 고르기';
+ mbtn.onclick=()=>switchMode('choice');sel.insertBefore(mbtn,sel.firstChild);
+ const zone=document.createElement('div');zone.id='choice-mode-zone';zone.style.display='none';
+ zone.innerHTML='<div class="sw-dir-row"><button type="button" class="btn-ghost btn-mini" id="sw-choice-dir"></button></div><div class="sw-choice-grid" id="sw-choice-grid"></div>';
+ $('flash-mode-zone').after(zone);
+ const grid=$('sw-choice-grid');
+ $('sw-choice-dir').onclick=()=>{store.set('sw_choice_dir',dir()==='f2k'?'k2f':'f2k');clearTimeout(timer);if(currentMode==='choice')loadQuestion();};
+
+ function render(){
+  const q=activeQuizList[currentIndex];if(!q)return;
+  const d=dir(),key=currentIndex+'|'+q.en+'|'+d,prevWrong=!!(st&&st.key===key&&st.wrong);
+  st={key,wrong:prevWrong,done:false};
+  $('sw-choice-dir').textContent='🔁 '+(d==='f2k'?STUDY_LABEL+' → 한국어':'한국어 → '+STUDY_LABEL);
+  /* 오답 보기: 같은 자료에서, 길이가 비슷한 것 중 3개 */
+  const seenEn=new Set([norm(q.en)]),seenKo=new Set([q.ko]),pool=[];
+  for(const x of [...activeQuizList,...rawDataset]){
+   if(!x||!x.ko||!x.en)continue;const k=norm(x.en);
+   if(seenEn.has(k)||seenKo.has(x.ko))continue;
+   seenEn.add(k);seenKo.add(x.ko);pool.push(x);
+  }
+  const len=x=>(d==='f2k'?x.ko:x.en).length,L=len(q);
+  pool.sort((a,b)=>Math.abs(len(a)-L)-Math.abs(len(b)-L));
+  const opts=shuffleInPlace([q,...shuffleInPlace(pool.slice(0,12)).slice(0,3)]);
+  $('korean-prompt').innerHTML=d==='f2k'?sentenceHtml(q):escapeHtml(q.ko);
+  fitPromptSize(d==='f2k'?q.en:q.ko);
+  grid.replaceChildren();
+  if(opts.length<2){grid.textContent='보기를 만들려면 문장이 2개 이상 필요합니다.';return;}
+  opts.forEach(o=>{
+   const b=document.createElement('button');b.type='button';b.className='sw-choice';
+   b.innerHTML=d==='f2k'?escapeHtml(o.ko):sentenceHtml(o);
+   if(o===q)b.dataset.ok='1';
+   b.onclick=()=>pick(b,o===q);grid.append(b);
+  });
+ }
+ function pick(b,ok){
+  if(!st||st.done)return;st.done=true;
+  grid.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.dataset.ok)x.classList.add('right');});
+  const msg=$('status-msg');
+  if(ok){msg.innerText='🎉 정답입니다!';msg.style.color='var(--success-color)';}
+  else{st.wrong=true;b.classList.add('wrong');msg.innerText='❌ 정답은 초록색 보기입니다.';msg.style.color='var(--fail-color)';}
+  stopAllAudio();playCurrentAudio();showMissionBox();
+  $('next-btn').style.display='inline-flex';
+  if(ok&&!st.wrong){   /* 한 번에 맞히면 자동으로 다음 문제 */
+   const at=currentIndex;
+   timer=setTimeout(()=>{if(currentMode==='choice'&&currentIndex===at&&st&&st.done&&$('study-card').style.display!=='none')goNextQuestion();},1100);
+  }
+ }
+
+ const oldUI=syncModeUI;
+ syncModeUI=function(...a){const r=oldUI.apply(this,a);clearTimeout(timer);if(currentMode==='choice'){zone.style.display='block';render();}else zone.style.display='none';return r;};
+ const oldBtns=syncModeButtons;
+ syncModeButtons=function(...a){const r=oldBtns.apply(this,a);mbtn.classList.toggle('active',currentMode==='choice');return r;};
+ const oldNext=goNextQuestion;
+ goNextQuestion=function(...a){
+  clearTimeout(timer);
+  try{if(currentMode==='choice'&&st&&st.done){const q=activeQuizList[currentIndex];if(q)apply(q,st.wrong?'fail':'pass');}}catch(e){}
+  return oldNext.apply(this,a);
+ };
+ /* 뜻 고르기로 하던 학습은 이어서 할 때도 뜻 고르기로 */
+ const oldResume=resumeStudy;
+ resumeStudy=function(source){
+  const p=pendingProgress[source],was=!!(p&&p.mode==='choice');
+  const r=oldResume.apply(this,arguments);
+  if(was&&$('study-card').style.display!=='none'&&progressSource===source&&currentMode!=='choice')switchMode('choice');
+  return r;
+ };
+
+ /* 플래시카드 앞면 바꾸기 */
+ const fbtn=document.createElement('button');fbtn.type='button';fbtn.className='link-btn';fbtn.style.cssText='display:block;margin:8px auto 0';
+ $('flash-mode-zone').append(fbtn);
+ const flabel=()=>{fbtn.textContent='🔁 앞면 바꾸기 (지금 앞면: '+(flashDir()==='f2k'?STUDY_LABEL:'한국어')+')';};
+ fbtn.onclick=()=>{store.set('sw_flash_dir',flashDir()==='f2k'?'k2f':'f2k');flabel();refreshFlashCard();};
+ const oldFlash=refreshFlashCard;
+ refreshFlashCard=function(...a){
+  const r=oldFlash.apply(this,a);const q=activeQuizList[currentIndex];
+  if(q&&flashDir()==='f2k'){$('flash-front').innerHTML=$('flash-back').innerHTML;$('flash-back').innerText=q.ko;}
+  return r;
+ };
+ flabel();
+})();
+</script>
 </body>
 </html>
