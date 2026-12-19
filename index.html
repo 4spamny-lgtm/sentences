@@ -4660,7 +4660,13 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 #setup-card .sw-others{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 #setup-card .sw-others:empty{display:none}
 #setup-card .sw-others button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-/* 새로 시작 */
+#setup-card .sw-continue-col{display:flex;flex-direction:column;gap:6px;min-width:0}
+#setup-card .sw-today .sw-review-btn{align-self:start}
+#setup-card .sw-today .sw-others{display:flex;flex-direction:column;gap:6px;margin:0}
+#setup-card .sw-today .sw-others:empty{display:none}
+#setup-card .sw-today .sw-others button{display:block;width:100%;min-height:40px;padding:8px 14px;border-radius:10px;background:#ebf8ff;border:1px solid #bee3f8;color:#2b6cb0;font-size:13px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    
+    /* 새로 시작 */
 #setup-card .sw-library{margin:0}
 #setup-card .sw-library h3{font-size:14px;font-weight:700}
 #setup-card .sw-library>.setup-block{border:0;margin:14px 0 0;padding:0}
@@ -4709,7 +4715,10 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;if(rv)rv.style.display='none';
  const hold=document.createElement('div');hold.style.display='none';hold.append(resume);   /* 기존 기록 목록은 숨겨 둔다 */
  card.append(h('📌 오늘 할 것',true),today,others,hold,h('🚀 새로 시작'),lib,fold('🔊 음성 설정',voiceB));
+ const col=document.createElement('div');col.className='sw-continue-col';
+ today.append(col);col.append($('sw-continue-btn'),others);
 
+    
  /* 새로 시작: 학습자료 박스 안에 버튼 3개 */
  lib.insertBefore(modeB,manage);
  manage.append(fold('✏️ 문장 직접 입력·편집',fileB));
