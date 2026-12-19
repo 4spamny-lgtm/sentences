@@ -4892,7 +4892,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   else{st.wrong=true;b.classList.add('wrong');msg.innerText='❌ 정답은 초록색 보기입니다.';msg.style.color='var(--fail-color)';}
   stopAllAudio();playCurrentAudio();showMissionBox();
   $('next-btn').style.display='inline-flex';
-  if(ok&&!st.wrong){   /* 한 번에 맞히면 자동으로 다음 문제 */
+  if(ok&&!st.false){   /* 한 번에 맞히면 자동으로 다음 문제 */
    const at=currentIndex;
    timer=setTimeout(()=>{if(currentMode==='choice'&&currentIndex===at&&st&&st.done&&$('study-card').style.display!=='none')goNextQuestion();},1100);
   }
@@ -4930,6 +4930,45 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   return r;
  };
  flabel();
+})();
+</script>
+    <style>
+/* 학습 화면 여백 줄이기 */
+#study-card{padding:16px 20px}
+#study-card .mode-selector{margin-bottom:12px}
+#study-card .quiz-header{margin-bottom:8px;padding-bottom:8px}
+#study-card .progress-bar{margin-bottom:10px}
+#study-card .korean-text{margin-bottom:10px}
+#study-card .nav-row,#study-card .sw-dir-row{display:none}
+#study-card #common-action-row{margin:0;align-items:center}
+#study-card #common-action-row #next-btn{margin-left:auto}
+#study-card #common-action-row button,#study-card .quiz-header button:not(.favorite-btn){padding:7px 11px;font-size:13px}
+#study-card .sw-choice{min-height:50px;padding:10px}
+#study-card .sw-choice-grid{margin-bottom:10px}
+#study-card.sw-choice-on .korean-text{text-align:center;padding-right:0;font-size:28px;margin:4px 0 12px}
+#study-card.sw-choice-on .korean-text.len-md{font-size:22px}
+#study-card.sw-choice-on .korean-text.len-lg,#study-card.sw-choice-on .korean-text.len-xl{font-size:17px;text-align:left}
+</style>
+<script>
+/* 학습 화면: 한 줄짜리 버튼들을 합친다 */
+(()=>{
+ const card=$('study-card'),row=$('common-action-row'),next=$('next-btn'),edit=$('inline-edit-toggle'),dirBtn=$('sw-choice-dir');
+ if(!card||!row||!next)return;
+ row.append(next);                                   /* 다음 문제 버튼을 아래 버튼 줄 오른쪽 끝으로 */
+ if(edit){                                           /* 현재 문장 수정을 위쪽 줄(소리 듣기 옆)로 */
+  const wrap=edit.parentElement,right=card.querySelector('.quiz-header').lastElementChild;
+  right.insertBefore(edit,right.firstChild);
+  if(wrap&&wrap!==right)wrap.style.display='none';
+ }
+ if(dirBtn)row.insertBefore(dirBtn,row.firstChild);  /* 방향 바꾸기를 아래 버튼 줄 맨 앞으로 */
+ if(STUDY_LANG==='en'||STUDY_LANG==='es'){const l=$('furigana-toggle').closest('label');if(l)l.style.display='none';}
+ const old=syncModeUI;
+ syncModeUI=function(...a){
+  const r=old.apply(this,a),on=currentMode==='choice';
+  card.classList.toggle('sw-choice-on',on);
+  if(dirBtn)dirBtn.style.display=on?'inline-flex':'none';
+  return r;
+ };
 })();
 </script>
 </body>
