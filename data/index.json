@@ -1,8 +1,24 @@
 {
   "version": 1,
   "bundles": [
-    {"id":"es_vocab_basic","title":"스페인어 기초 단어","lang":"es","path":"es_vocab_basic.csv","count":600},
-{"id":"ja_vocab_basic","title":"일본어 기초 단어","lang":"ja","path":"ja_vocab_basic.csv","count":600}
+    {
+      "id": "es_vocab_basic",
+      "lang": "es",
+      "title": "스페인어 기초 단어",
+      "count": 690,
+      "path": "es_vocab_basic.csv",
+      "format": "csv",
+      "reading": null
+    },
+    {
+      "id": "ja_vocab_basic",
+      "lang": "ja",
+      "title": "일본어 기초 단어",
+      "count": 689,
+      "path": "ja_vocab_basic.csv",
+      "format": "csv",
+      "reading": "furigana"
+    },
     {
       "id": "japanese_basic_200",
       "lang": "ja",
