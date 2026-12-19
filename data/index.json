@@ -1,6 +1,8 @@
 {
   "version": 1,
   "bundles": [
+    {"id":"es_vocab_basic","title":"스페인어 기초 단어","lang":"es","path":"es_vocab_basic.csv","count":600},
+{"id":"ja_vocab_basic","title":"일본어 기초 단어","lang":"ja","path":"ja_vocab_basic.csv","count":600}
     {
       "id": "japanese_basic_200",
       "lang": "ja",
