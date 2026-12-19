@@ -4912,9 +4912,10 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const flabel=()=>{fbtn.textContent='🔁 앞면 바꾸기 (지금 앞면: '+(flashDir()==='f2k'?STUDY_LABEL:'한국어')+')';};
  fbtn.onclick=()=>{store.set('sw_flash_dir',flashDir()==='f2k'?'k2f':'f2k');flabel();refreshFlashCard();};
  const oldFlash=refreshFlashCard;
- refreshFlashCard=function(...a){
+  refreshFlashCard=function(...a){
   const r=oldFlash.apply(this,a);const q=activeQuizList[currentIndex];
   if(q&&flashDir()==='f2k'){$('flash-front').innerHTML=$('flash-back').innerHTML;$('flash-back').innerText=q.ko;}
+  ['flash-front','flash-back'].forEach(id=>{const el=$(id);el.innerHTML='<span>'+el.innerHTML+'</span>';});
   return r;
  };
  flabel();
