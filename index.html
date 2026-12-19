@@ -4551,5 +4551,81 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  });
  window.addEventListener('pageshow',()=>{remember(current);document.querySelectorAll('.studio-lang-select').forEach(el=>el.value=current);});
 })();
-</script></body>
+</script>
+<script>
+/* 복습(간격 반복): 푼 문장을 기록하고, 때가 된 문장만 모아 다시 낸다 */
+(()=>{
+ const KEY='sw_review_v1', MODE_KEY='sw_review_mode', MAX=15, DAY=86400000, INT=[1,3,7,14,30,60];
+ const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
+ const save=d=>store.set(KEY,JSON.stringify(d));
+ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
+ let flagKey='',hintUsed=false,wrongClicks=0;
+
+ function apply(q,res){
+  const k=norm(q.en);if(!k)return;
+  const db=load(),now=Date.now(),day=today();let r=db[k];
+  if(!r){r=db[k]={s:0,due:res==='fail'?now:day+DAY};}
+  else{
+   const wasDue=r.due<=now;
+   if(res==='fail'){r.s=0;r.due=now;}
+   else if(res==='pass'&&wasDue){r.s=Math.min(r.s+1,INT.length-1);r.due=day+INT[r.s]*DAY;}
+   else if(res==='seen'&&wasDue){r.due=day+DAY;}
+  }
+  r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;
+  save(db);
+ }
+ function grade(){
+  const q=activeQuizList[currentIndex];if(!q)return;
+  let res=null;
+  if(currentMode==='write'){if($('text-answer').disabled)res=hintUsed?'fail':'pass';}
+  else if(currentMode==='click'){const n=document.querySelectorAll('#user-assembled-zone .word-card').length;if(originalWords.length&&n===originalWords.length)res=wrongClicks>=2?'fail':'pass';}
+  else if(currentMode==='flash'){res='seen';}
+  else{const last=sessionLog[sessionLog.length-1];if(last&&last.en===q.en)res=last.score>=75?'pass':'seen';}
+  if(res)apply(q,res);
+ }
+
+ const box=document.createElement('div');
+ box.className='resume-inner';box.style.marginBottom='14px';
+ box.innerHTML='<div class="resume-text"><b id="rv-title"></b><span class="desc" id="rv-desc" style="margin:4px 0 0;"></span></div><div class="resume-actions"><button class="btn-primary btn-mini" id="rv-start" type="button">▶ 복습 시작</button></div>';
+ const card=$('setup-card');card.insertBefore(box,card.querySelector('.sw-library'));
+
+ function render(){
+  const all=Object.values(load()).filter(r=>r&&r.ko&&r.en),now=Date.now(),due=all.filter(r=>r.due<=now).length;
+  box.classList.toggle('muted',!due);$('rv-start').disabled=!due;
+  if(due){$('rv-title').textContent='🔁 복습할 문장 '+due+'개';$('rv-desc').textContent='한 번에 최대 '+MAX+'개씩 나옵니다 · 익히는 중인 문장 '+all.length+'개';}
+  else if(all.length){const next=Math.min(...all.map(r=>r.due)),n=Math.max(1,Math.ceil((next-today())/DAY));$('rv-title').textContent='🔁 지금 복습할 문장이 없습니다';$('rv-desc').textContent='다음 복습: '+(n===1?'내일':n+'일 뒤')+' · 익히는 중인 문장 '+all.length+'개';}
+  else{$('rv-title').textContent='🔁 복습';$('rv-desc').textContent='문장 훈련에서 푼 문장이 자동으로 여기에 쌓입니다.';}
+ }
+ function startReview(){
+  if(libBusy)return alert('학습자료를 불러오는 중입니다.');
+  const now=Date.now();
+  const due=Object.values(load()).filter(r=>r&&r.ko&&r.en&&r.due<=now).sort((a,b)=>a.s-b.s||a.due-b.due).slice(0,MAX);
+  if(!due.length){render();return alert('지금 복습할 문장이 없습니다.');}
+  rawDataset=parseDataText($('data-input').value.trim());
+  activeQuizList=shuffleInPlace(due.map(r=>({ko:r.ko,en:r.en,enDisplay:r.d||'',furigana:r.f||'',mission:r.m||''})));
+  progressSource='review';progressFingerprint='';progressOrder=[];progressLabelText='';
+  currentIndex=0;flagKey='';
+  const m=store.get(MODE_KEY);
+  currentMode=['write','click','flash'].includes(m)?m:(STUDY_LANG==='ja'||STUDY_LANG==='zh'?'click':'write');
+  studyTrack='drill';sessionStats={free:0,reuse:0,phrase:0};sessionLog=[];
+  enterStudyUI();$('jump-row').style.display='none';loadQuestion();
+ }
+ $('rv-start').addEventListener('click',startReview);
+
+ const oldLoad=loadQuestion;
+ loadQuestion=function(...a){const q=activeQuizList[currentIndex],k=q?currentIndex+'|'+q.en:'';if(k!==flagKey){flagKey=k;hintUsed=false;wrongClicks=0;}return oldLoad.apply(this,a);};
+ const oldHint=showFirstLetterHint;
+ showFirstLetterHint=function(...a){hintUsed=true;return oldHint.apply(this,a);};
+ const oldPick=attemptSelectWord;
+ attemptSelectWord=function(word,id){const r=oldPick.apply(this,arguments);const c=$(id);if(c&&c.classList.contains('wrong-click'))wrongClicks++;return r;};
+ const oldNext=goNextQuestion;
+ goNextQuestion=function(...a){try{grade();}catch(e){}return oldNext.apply(this,a);};
+ const oldSwitch=switchMode;
+ switchMode=function(mode){if(progressSource==='review'&&mode!=='free')store.set(MODE_KEY,mode);return oldSwitch.apply(this,arguments);};
+ const oldSetup=returnToSetup;
+ returnToSetup=function(...a){const r=oldSetup.apply(this,a);render();return r;};
+ render();
+})();
+</script>
+</body>
 </html>
