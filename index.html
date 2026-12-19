@@ -4705,7 +4705,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const today=document.createElement('div');today.className='sw-today';
  today.innerHTML='<button type="button" class="sw-review-btn" id="sw-review-btn"><b>🔁 복습</b><small id="sw-review-sub"></small></button><button type="button" class="sw-continue-btn" id="sw-continue-btn"><b>▶ 계속 학습</b><small id="sw-continue-sub"></small></button>';
  const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;if(rv)rv.style.display='none';
- const more=fold('📋 학습 기록 모두 보기',resume);
+ const more=fold('📋 이어서 할 수 있는 다른 학습',resume);
  card.append(h('📌 오늘 할 것',true),today,more,h('🚀 새로 시작'),lib,fold('🔊 음성 설정',voiceB));
 
  /* 새로 시작: 학습자료 박스 안에 버튼 3개 */
@@ -4738,7 +4738,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
    const t=latest();
    $('sw-continue-btn').disabled=!t;
    $('sw-continue-sub').textContent=t?t.p.index+'/'+t.p.total+' · '+nameOf(t):'이어서 할 학습이 없습니다';
-   more.style.display=resume.children.length?'':'none';
+   resume.querySelectorAll('details').forEach(d=>{d.style.display='none';});    const live=resume.querySelectorAll('.resume-inner:not(.muted)').length;    more.style.display=live>1?'':'none';
   }catch(e){}
  }
  $('sw-review-btn').onclick=()=>{const b=$('rv-start');if(b)b.click();};
@@ -4801,7 +4801,8 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 .sw-choice rt,.korean-text rt{font-size:.55em;color:var(--text-muted);font-weight:400}
 .sw-dir-row{display:flex;justify-content:flex-end;margin-bottom:10px}
 @media(max-width:560px){.sw-choice-grid{grid-template-columns:1fr}.sw-choice{font-size:16px;min-height:50px}}
-</style>
+@media(min-width:800px){#drill-mode-selector{flex-wrap:nowrap;gap:6px}#drill-mode-selector .mode-btn{flex:1 1 0;min-width:0;font-size:13px;padding:10px 4px;white-space:nowrap}}
+    </style>
 <script>
 /* 뜻 고르기(4지선다, 양방향) + 플래시카드 앞면 바꾸기 */
 (()=>{
