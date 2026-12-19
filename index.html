@@ -4645,18 +4645,38 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  render();
 })();
 </script>
-
-    <style>
-#setup-card .sw-sec,#sw-archive .sw-sec{font-size:17px;font-weight:700;margin:24px 0 10px;color:var(--text-color)}
+<style>
+#setup-card .sw-sec,#sw-archive .sw-sec{font-size:20px;font-weight:800;margin:26px 0 12px;color:var(--text-color)}
 #setup-card .sw-sec.first,#sw-archive .sw-sec{margin-top:0}
-#setup-card .sw-library h3,#setup-card .study-setup-head>.label-small{font-size:14px;font-weight:700;color:var(--text-color);letter-spacing:0;margin:0}
+/* 버튼 크기 통일 */
+#setup-card button:not(.link-btn),#sw-archive button:not(.link-btn):not(.example-edit):not(.example-del):not(.log-del){min-height:38px;font-size:13px;padding:8px 12px;border-radius:8px}
+#sw-archive .fav-row,#sw-archive .action-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:7px}
+/* 오늘 할 것 */
+#setup-card .sw-today{display:grid;grid-template-columns:1fr 2fr;gap:10px}
+#setup-card .sw-today button{min-height:68px;padding:10px 14px;border-radius:12px;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-width:0}
+#setup-card .sw-today button b{font-size:16px}
+#setup-card .sw-today button small{display:block;width:100%;font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setup-card .sw-today .sw-review-btn{background:#fef3c7;color:#92400e}
+#setup-card .sw-today .sw-continue-btn{background:var(--primary-color);color:#fff}
+/* 새로 시작 */
+#setup-card .sw-library{margin:0}
+#setup-card .sw-library h3{font-size:14px;font-weight:700}
+#setup-card .sw-library>.setup-block{border:0;margin:14px 0 0;padding:0}
+#setup-card .study-setup-head{justify-content:flex-start;margin-bottom:10px}
+#setup-card .study-setup-head>.label-small{display:none}
+#setup-card .track-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0}
+#setup-card .track-card{border:0;padding:0;background:none}
+#setup-card .track-card h3,#setup-card .track-card .desc{display:none}
+#setup-card .track-card button{min-height:46px;font-size:14px;padding:8px 4px}
+#setup-card .sw-lib-manage{max-height:none}
+/* 접는 줄 */
 .sw-fold{border:1px solid var(--border-color);border-radius:10px;padding:12px 14px;margin-top:10px;background:#fff}
 .sw-fold>summary{cursor:pointer;font-size:14px;font-weight:700;color:var(--text-color)}
 .sw-fold>summary .count-badge{margin-left:6px}
 .sw-fold>.setup-block{border:0;margin:0;padding:12px 0 0}
 .sw-fold>.card{box-shadow:none;border:0;padding:12px 0 0;margin:0;background:transparent}
-.sw-fold .clickable-title{font-size:14px}
-#errorlog-card .section-title h2{display:none}
+.sw-fold>#resume-box{margin:12px 0 0}
+#sw-archive .section-title h2{display:none}
 </style>
 <script>
 /* 메인 화면 개편: 오늘 할 것 / 새로 시작 / 보관함 */
@@ -4664,43 +4684,94 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const card=$('setup-card');if(!card)return;
  const kids=[...card.children];
  const [modeB,fileB,voiceB]=kids.filter(e=>e.classList.contains('setup-block'));
- const lib=card.querySelector('.sw-library'),resume=$('resume-box');
- if(!modeB||!fileB||!voiceB||!lib||!resume)return;
+ const lib=card.querySelector('.sw-library'),resume=$('resume-box'),manage=$('lib-manage');
+ if(!modeB||!fileB||!voiceB||!lib||!resume||!manage)return;
  const h=(t,first)=>{const e=document.createElement('h2');e.className='sw-sec'+(first?' first':'');e.textContent=t;return e;};
  const fold=(title,node)=>{const d=document.createElement('details');d.className='sw-fold';const s=document.createElement('summary');s.textContent=title;d.append(s,node);return d;};
 
  const oldTitle=kids.find(e=>e.tagName==='H2');if(oldTitle)oldTitle.style.display='none';
  [fileB,voiceB].forEach(b=>{const l=b.children[0];if(l&&l.classList.contains('label-small'))l.style.display='none';});
 
- /* 문장 수정·추가·삭제 패널은 숨기고, 수정본 다운로드 버튼만 남긴다 */
+ /* 자료 추가·편집은 자료 관리 안으로 합친다 */
+ const filebox=fileB.querySelector('.filebox');if(filebox)filebox.style.display='none';
  const editor=$('sentence-editor');
  if(editor){
-  const dl=editor.querySelector('button[onclick="exportEditedSentences()"]'),row=fileB.querySelector(':scope > .row-between');
+  const dl=editor.querySelector('button[onclick="exportEditedSentences()"]'),row=[...fileB.children].find(e=>e.classList.contains('row-between'));
   if(dl&&row)row.append(dl);
   editor.style.display='none';
  }
 
- const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;
- card.append(h('오늘 할 것',true));
- if(rv)card.append(rv);
- card.append(resume,h('새로 시작'),lib,modeB,fold('📁 자료 추가·편집',fileB),fold('🔊 음성 설정',voiceB));
+ /* 오늘 할 것: 복습 + 계속 학습 */
+ const today=document.createElement('div');today.className='sw-today';
+ today.innerHTML='<button type="button" class="sw-review-btn" id="sw-review-btn"><b>🔁 복습</b><small id="sw-review-sub"></small></button><button type="button" class="sw-continue-btn" id="sw-continue-btn"><b>▶ 계속 학습</b><small id="sw-continue-sub"></small></button>';
+ const rv=$('rv-title')?$('rv-title').closest('.resume-inner'):null;if(rv)rv.style.display='none';
+ const more=fold('📋 학습 기록 모두 보기',resume);
+ card.append(h('📌 오늘 할 것',true),today,more,h('🚀 새로 시작'),lib,fold('🔊 음성 설정',voiceB));
+
+ /* 새로 시작: 학습자료 박스 안에 버튼 3개 */
+ lib.insertBefore(modeB,manage);
+ manage.append(fold('✏️ 문장 직접 입력·편집',fileB));
+ const names=['🗂️ 문장 훈련','✍️ 자유작문','📝 문장 연습'];
+ modeB.querySelectorAll('.track-card button').forEach((b,i)=>{if(names[i])b.textContent=names[i];});
+ const range=lib.querySelector('.sw-lib-range'),bar=lib.querySelector('.sw-lib-progress');
+ if(range&&bar&&$('lib-progress-text')){range.append($('lib-progress-text'));bar.style.display='none';}
+
+ function dueCount(){const d=store.json('sw_review_v1','{}'),now=Date.now();return d&&typeof d==='object'?Object.values(d).filter(r=>r&&r.ko&&r.en&&r.due<=now).length:0;}
+ /* 가장 최근에 하던 학습. 다른 자료였다면 그 자료로 바꿔서 잇는다 */
+ function latest(){
+  const c=[];
+  for(const s of ['data','fav','phrase'])if(pendingProgress[s])c.push({src:s,p:pendingProgress[s]});
+  const cur=pendingProgress.data&&pendingProgress.data.fp,entries=[...(libBuiltins||[]),...libList()];
+  for(const p of readDataList()){
+   if(p.fp===cur)continue;
+   const e=entries.find(x=>{const m=libMeta(x.id);return m.fp===p.fp||m.rangeFp===p.fp;});
+   if(e)c.push({src:'data',p,entry:e});
+  }
+  return c.sort((a,b)=>(b.p.at||0)-(a.p.at||0))[0]||null;
+ }
+ const nameOf=t=>t.src==='fav'?'즐겨찾기':t.src==='phrase'?'핵심표현':(t.entry?t.entry.title:(filenameFor(t.p.fp)||t.p.label||'문장 데이터'));
+ function update(){
+  try{
+   const n=dueCount();
+   $('sw-review-btn').disabled=!n||!$('rv-start');
+   $('sw-review-sub').textContent=n?n+'문장':'지금은 없음';
+   const t=latest();
+   $('sw-continue-btn').disabled=!t;
+   $('sw-continue-sub').textContent=t?nameOf(t)+' · '+t.p.index+'/'+t.p.total:'이어서 할 학습이 없습니다';
+   more.style.display=resume.children.length?'':'none';
+  }catch(e){}
+ }
+ $('sw-review-btn').onclick=()=>{const b=$('rv-start');if(b)b.click();};
+ $('sw-continue-btn').onclick=async()=>{
+  const t=latest();if(!t)return;
+  if(t.entry){
+   if(!(await libSelect(t.entry.id)))return;
+   if(!pendingProgress.data)return alert('이어서 할 기록을 찾지 못했습니다. 학습 범위를 확인해 주세요.');
+  }
+  resumeStudy(t.src);
+ };
+ const oldResume=renderResumeBox;renderResumeBox=function(...a){const r=oldResume.apply(this,a);update();return r;};
+ const oldLib=libRender;libRender=function(...a){const r=oldLib.apply(this,a);update();return r;};
+ const oldSetup=returnToSetup;returnToSetup=function(...a){const r=oldSetup.apply(this,a);update();return r;};
 
  /* 보관함: 즐겨찾기 · 핵심표현 · 오답 로그 */
  const arch=document.createElement('div');arch.className='card';arch.id='sw-archive';
- arch.append(h('보관함'));
+ arch.append(h('📦 보관함'));
  card.after(arch);
- [['favorites-card','⭐ 즐겨찾기','fav-count'],['phrase-library-card','🗝️ 핵심표현 보관함','phrase-count'],['errorlog-card','📊 오답 로그','log-count']].forEach(([id,title,cnt])=>{
+ [['favorites-card','⭐ 즐겨찾기','fav-count',()=>{if(!favListOpen)toggleFavList();}],
+  ['phrase-library-card','🗝️ 핵심표현 보관함','phrase-count',()=>{if(!phraseListOpen)togglePhraseList();}],
+  ['errorlog-card','📊 오답 로그','log-count',null]].forEach(([id,title,cnt,open])=>{
   const c=$(id);if(!c)return;
   const d=document.createElement('details');d.className='sw-fold';
   const s=document.createElement('summary');s.append(title+' ');
   if($(cnt))s.append($(cnt));
   d.append(s,c);arch.append(d);
+  d.addEventListener('toggle',()=>{if(d.open&&open)open();});
  });
- /* 학습 화면에서는 보관함 전체를 함께 숨긴다 */
  const fav=$('favorites-card');
  const sync=()=>{arch.style.display=fav.style.display==='none'?'none':'';};
  new MutationObserver(sync).observe(fav,{attributes:true,attributeFilter:['style']});
- sync();
+ sync();update();
 })();
 </script>
 </body>
