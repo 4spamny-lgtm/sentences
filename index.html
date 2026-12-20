@@ -4568,12 +4568,21 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 
  function apply(q,res){
   const k=norm(q.en);if(!k)return;
-  const db=load(),now=Date.now(),day=today();let r=db[k];
-  if(!r){r=db[k]={s:0,due:res==='fail'?now:day+DAY};}
-  else{
+  const db=load(),now=Date.now(),day=today(),TOP=INT.length-1;let r=db[k];
+  if(r&&r.g){                                   /* 졸업한 문장: 틀렸을 때만 다시 넣는다 */
+   if(res!=='fail')return;
+   r=db[k]={s:0,due:now};
+  }else if(!r){
+   if(res==='fail')r=db[k]={s:0,due:now};
+   else if(res==='pass')r=db[k]={s:2,due:day+INT[2]*DAY};   /* 한 번에 맞히면 7일 뒤부터 */
+   else r=db[k]={s:0,due:day+DAY};
+  }else{
    const wasDue=r.due<=now;
    if(res==='fail'){r.s=0;r.due=now;}
-   else if(res==='pass'&&wasDue){r.s=Math.min(r.s+1,INT.length-1);r.due=day+INT[r.s]*DAY;}
+   else if(res==='pass'&&wasDue){
+    if(r.s>=TOP){db[k]={g:1};save(db);return;}  /* 60일 단계까지 통과하면 졸업 */
+    r.s++;r.due=day+INT[r.s]*DAY;
+   }
    else if(res==='seen'&&wasDue){r.due=day+DAY;}
   }
   r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;
@@ -4846,10 +4855,18 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  function apply(q,res){
   const k=norm(q.en);if(!k)return;
   const d=store.json(KEY,'{}'),db=d&&typeof d==='object'&&!Array.isArray(d)?d:{};
-  const now=Date.now(),t=new Date();t.setHours(0,0,0,0);const day=t.getTime();
+  const now=Date.now(),t=new Date();t.setHours(0,0,0,0);const day=t.getTime(),TOP=INT.length-1;
   let r=db[k];
-  if(!r)r=db[k]={s:0,due:res==='fail'?now:day+DAY};
-  else{const was=r.due<=now;if(res==='fail'){r.s=0;r.due=now;}else if(was){r.s=Math.min(r.s+1,INT.length-1);r.due=day+INT[r.s]*DAY;}}
+  if(r&&r.g){if(res!=='fail')return;r=db[k]={s:0,due:now};}
+  else if(!r)r=db[k]=res==='fail'?{s:0,due:now}:{s:2,due:day+INT[2]*DAY};
+  else{
+   const was=r.due<=now;
+   if(res==='fail'){r.s=0;r.due=now;}
+   else if(was){
+    if(r.s>=TOP){db[k]={g:1};store.set(KEY,JSON.stringify(db));return;}
+    r.s++;r.due=day+INT[r.s]*DAY;
+   }
+  }
   r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;
   store.set(KEY,JSON.stringify(db));
  }
@@ -5151,6 +5168,28 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  };
 })();
 </script>
-                                   
+
+
+    <script>
+/* 보관함(즐겨찾기 · 핵심표현)에도 출제 순서 버튼을 둔다. 홈의 출제 순서와 같은 설정이다. */
+(()=>{
+ const btns=[];
+ const paint=()=>btns.forEach(b=>{b.textContent=quizOrder==='random'?'🔀 랜덤':'🔢 순서대로';});
+ function flip(){
+  const next=quizOrder==='random'?'sequential':'random';
+  const radio=document.querySelector('#order-seg input[value="'+next+'"]');
+  if(radio){radio.checked=true;setQuizOrder(radio);}
+ }
+ for(const id of ['fav-study-btn','phrase-study-btn']){
+  const first=$(id);if(!first)continue;
+  const b=document.createElement('button');b.type='button';b.className='btn-ghost';
+  b.title='출제 순서 바꾸기';b.onclick=flip;
+  first.before(b);btns.push(b);
+ }
+ const old=setQuizOrder;
+ setQuizOrder=function(...a){const r=old.apply(this,a);paint();return r;};
+ paint();
+})();
+</script>
                                    </body>
 </html>
