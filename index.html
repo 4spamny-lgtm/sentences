@@ -3716,12 +3716,20 @@ function speakLocal(text, langCode) {
     doSpeak();
 }
 
+/* 일본어 단어는 후리가나(읽는 법)로 소리 내고, 문장은 원문 그대로 읽는다 */
+function audioText(q) {
+    if (STUDY_LANG !== 'ja' || !q || !q.furigana) return q ? q.en : '';
+    if (/[はをへ]|です|ま[すし]|ください/.test(q.en) && q.en.length > 4) return q.en;
+    const plain = q.furigana.replace(/\[[^\]]*\]/g, '').replace(/\s+/g, '');
+    if (plain !== q.en.replace(/\s+/g, '')) return q.en;
+    return q.furigana.replace(/[一-龯々]+\[([^\]]+)\]/g, '$1');
+}
 function playCurrentAudio() {
     if (activeQuizList.length === 0) return;
-    const text=activeQuizList[currentIndex].en;
+    const text = audioText(activeQuizList[currentIndex]);
     speak(STUDY_LANG==='ja'||STUDY_LANG==='zh'?text.replace(/\s+/g,''):text, $('quiz-language').value);
 }
-
+    
 function toggleVoicePanel() {
     const panel = $('voice-panel');
     const open = panel.style.display === 'none';
@@ -4393,7 +4401,7 @@ function spRender(){
  list.innerHTML=visible.map(i=>{const q=spRows[i],count=spCount(i),met=target>0&&count>=target;return `<div class="sp-row"><span class="sp-num">${q.number}</span><div>${lang!=='ko'?`<div class="sp-en">${escapeHtml(q.enDisplay||q.en)} <button class="sp-audio" aria-label="문장 듣기" onclick="spListen(${i})">🔊</button></div>`:''}${lang!=='en'?`<div class="sp-ko">${escapeHtml(q.ko)}</div>`:''}</div><div class="sp-actions"><span class="sp-count ${met?'met':''}">${met?'✓ ':''}${count}${target?'/'+target:''}회</span><button class="btn-ghost btn-mini" onclick="spPass(${i})">Pass</button></div></div>`;}).join('')||'<div class="library-empty">표시할 문장이 없습니다.</div>';
  list.scrollTop=scroll;$('sp-undo').disabled=!spUndoStack.length;
 }
-function spListen(i){speak(spRows[i].en,$('quiz-language').value);}
+function spListen(i){speak(audioText(spRows[i]),$('quiz-language').value);}
 function spPass(i){const key=spRows[i].key;spUndoStack.push({key,old:spCount(i)});spCounts[key]=spCount(i)+1;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
 function spUndo(){const item=spUndoStack.pop();if(!item)return;spCounts[item.key]=item.old;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
 function spSavePad(){if(spPadKey)store.set(spPadKey,$('sp-pad').value);}
