@@ -1,6 +1,16 @@
 {
   "version": 1,
   "bundles": [
+        {
+      "id": "ja_vocab_katakana",
+      "lang": "ja",
+      "title": "일본어 가타가나 단어",
+      "count": 562,
+      "path": "ja/ja_vocab_katakana.csv",
+      "format": "csv",
+      "reading": null
+    },
+
     {
       "id": "es_vocab_basic",
       "lang": "es",
