@@ -5023,6 +5023,85 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  cbtn.onclick=openFromStudy;$('drill-mode-selector').append(cbtn);
 })();
 </script>
+
+    <style>
+/* 고르기: 듣기만 모드 */
+#korean-prompt{transition:font-size .15s,filter .2s}
+#korean-prompt.sw-listen-hide{filter:blur(10px);user-select:none;cursor:pointer;transition:none}
+/* 따라 쓰기 화면 위쪽 메뉴바 */
+#sentence-practice-card .mode-selector{margin:0;flex:none}
+#sentence-practice-card .mode-selector .mode-btn{padding:7px 4px}
+</style>
+<script>
+/* 고르기: 듣기만 모드 — 문제를 가려 두고 소리만 들려준 뒤, 보기를 고르면 보여 준다 */
+(()=>{
+ const KEY='sw_choice_listen',prompt=$('korean-prompt'),grid=$('sw-choice-grid'),fur=$('furigana-toggle');
+ if(!prompt||!grid||!fur)return;
+ const furLabel=fur.closest('label'),label=document.createElement('label');
+ label.style.cssText='font-size:13px;color:var(--text-muted);display:none;align-items:center;gap:4px;cursor:pointer;user-select:none;';
+ label.innerHTML='<input type="checkbox" id="sw-listen-toggle" style="cursor:pointer;"> 🎧 듣기만';
+ furLabel.before(label);
+ const box=$('sw-listen-toggle');box.checked=store.get(KEY)==='1';
+ const on=()=>currentMode==='choice'&&box.checked;
+ const answered=()=>!!grid.querySelector('button:disabled');
+ let mute=false;
+ function setup(play){
+  label.style.display=currentMode==='choice'?'flex':'none';
+  const hide=on()&&!answered()&&!!grid.querySelector('button');
+  prompt.classList.toggle('sw-listen-hide',hide);
+  if(hide&&play)playCurrentAudio();
+ }
+ box.addEventListener('change',()=>{store.set(KEY,box.checked?'1':'0');setup(true);});
+ /* 가려진 문제를 누르면 다시 들려준다 */
+ prompt.addEventListener('click',()=>{if(prompt.classList.contains('sw-listen-hide'))playCurrentAudio();});
+ /* 정답을 골라 곧 넘어갈 때는 다시 읽지 않는다 (다음 문제 소리와 겹치지 않게) */
+ grid.addEventListener('click',e=>{const b=e.target.closest('button.sw-choice');mute=!!(b&&!b.disabled&&b.dataset.ok&&on());},true);
+ grid.addEventListener('click',()=>{mute=false;if(answered())prompt.classList.remove('sw-listen-hide');});
+ const oldPlay=playCurrentAudio;
+ playCurrentAudio=function(...a){if(mute)return;return oldPlay.apply(this,a);};
+ const oldUI=syncModeUI;
+ syncModeUI=function(...a){const r=oldUI.apply(this,a);setup(true);return r;};
+ setup(false);
+})();
+
+/* 따라 쓰기 화면에도 위쪽 메뉴바를 보여 준다 */
+(()=>{
+ const sp=$('sentence-practice-card'),study=$('study-card'),bar=$('drill-mode-selector'),copy=$('mode-copy-btn');
+ if(!sp||!study||!bar||!copy)return;
+ let fromStudy=false;
+ function place(){
+  if(!sp.hidden){
+   if(bar.parentElement!==sp)sp.insertBefore(bar,sp.firstChild);
+   bar.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b===copy));
+  }else{
+   if(bar.parentElement!==study)study.insertBefore(bar,study.firstChild);
+   copy.classList.remove('active');syncModeButtons();
+  }
+ }
+ new MutationObserver(place).observe(sp,{attributes:true,attributeFilter:['hidden']});
+
+ const oldOpen=openSentencePractice;
+ openSentencePractice=function(...a){fromStudy=false;return oldOpen.apply(this,a);};
+ const oldCopy=copy.onclick;
+ copy.onclick=function(...a){if(!sp.hidden)return;fromStudy=true;return oldCopy?oldCopy.apply(this,a):undefined;};
+
+ /* 따라 쓰기 화면에서 다른 메뉴를 누르면 그 모드로 돌아간다 */
+ const oldSwitch=switchMode;
+ switchMode=function(mode){
+  if(!sp.hidden){
+   sp.hidden=true;document.body.classList.remove('sp-open');place();
+   const back=sp.querySelector('.sp-head .btn-primary');if(back)back.style.display='none';
+   if(fromStudy&&activeQuizList.length){study.style.display='block';}
+   else{   /* 홈에서 바로 따라 쓰기로 들어온 경우: 하던 학습이 있으면 잇고, 없으면 새로 시작 */
+    if(pendingProgress.data)resumeStudy('data');else startStudy('data',mode==='free'?'free':'drill');
+    if(study.style.display==='none'){returnToSetup();return;}
+   }
+   fromStudy=false;window.scrollTo(0,0);
+  }
+  return oldSwitch.apply(this,arguments);
+ };
+})();
+</script>
     
 </body>
 </html>
