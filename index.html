@@ -5061,9 +5061,17 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
         /* 따라 쓰기 화면 위쪽 메뉴바 */
 #sentence-practice-card .mode-selector{margin:0;flex:none}
 #sentence-practice-card .mode-selector .mode-btn{padding:7px 4px}
+
+<style>
+/* 고르기: 듣기만 모드 */
+#korean-prompt{transition:font-size .15s,filter .2s}
+#korean-prompt.sw-listen-hide{filter:blur(10px);user-select:none;cursor:pointer;transition:none}
+/* 따라 쓰기 화면 위쪽 메뉴바 */
+#sentence-practice-card .mode-selector{margin:0;flex:none}
+#sentence-practice-card .mode-selector .mode-btn{padding:7px 4px}
 </style>
 <script>
-/* 고르기: 듣기만 모드 — 문제를 가려 두고 소리만 들려준 뒤, 보기를 고르면 보여 준다 */
+/* 고르기: 듣기만 모드 + 정답이어도 버튼을 눌러야 다음 문제로 */
 (()=>{
  const KEY='sw_choice_listen',prompt=$('korean-prompt'),grid=$('sw-choice-grid'),fur=$('furigana-toggle');
  if(!prompt||!grid||!fur)return;
@@ -5074,7 +5082,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const box=$('sw-listen-toggle');box.checked=store.get(KEY)==='1';
  const on=()=>currentMode==='choice'&&box.checked;
  const answered=()=>!!grid.querySelector('button:disabled');
- let mute=false;
+ let hold=false;   /* true면 자동 넘김을 막고 버튼을 기다린다 */
  function setup(play){
   label.style.display=currentMode==='choice'?'flex':'none';
   const hide=on()&&!answered()&&!!grid.querySelector('button');
@@ -5084,13 +5092,16 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  box.addEventListener('change',()=>{store.set(KEY,box.checked?'1':'0');setup(true);});
  /* 가려진 문제를 누르면 다시 들려준다 */
  prompt.addEventListener('click',()=>{if(prompt.classList.contains('sw-listen-hide'))playCurrentAudio();});
- /* 정답을 골라 곧 넘어갈 때는 다시 읽지 않는다 (다음 문제 소리와 겹치지 않게) */
- grid.addEventListener('click',e=>{const b=e.target.closest('button.sw-choice');mute=!!(b&&!b.disabled&&b.dataset.ok&&on());},true);
- grid.addEventListener('click',()=>{mute=false;if(answered())prompt.classList.remove('sw-listen-hide');});
- const oldPlay=playCurrentAudio;
- playCurrentAudio=function(...a){if(mute)return;return oldPlay.apply(this,a);};
+ /* 고르기에서 정답을 고르면 자동으로 넘어가지 않는다 */
+ grid.addEventListener('click',e=>{const b=e.target.closest('button.sw-choice');hold=!!(b&&!b.disabled&&b.dataset.ok&&currentMode==='choice');},true);
+ /* 보기를 고르면 가려 둔 문제를 보여 준다 */
+ grid.addEventListener('click',()=>{if(answered())prompt.classList.remove('sw-listen-hide');});
+ /* "다음 문제" 버튼을 직접 누르면 넘어간다 */
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next-btn'))hold=false;},true);
+ const oldNext=goNextQuestion;
+ goNextQuestion=function(...a){if(hold&&currentMode==='choice')return;return oldNext.apply(this,a);};
  const oldUI=syncModeUI;
- syncModeUI=function(...a){const r=oldUI.apply(this,a);setup(true);return r;};
+ syncModeUI=function(...a){hold=false;const r=oldUI.apply(this,a);setup(true);return r;};
  setup(false);
 })();
 
@@ -5132,6 +5143,6 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  };
 })();
 </script>
-    
-</body>
+                                   
+                                   </body>
 </html>
