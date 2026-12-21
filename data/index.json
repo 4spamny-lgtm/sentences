@@ -2,6 +2,15 @@
 {
   "version": 1,
   "bundles": [
+        {
+      "id": "en_basic_500",
+      "lang": "en",
+      "title": "영어 기초 문장 500",
+      "count": 500,
+      "path": "en/en_basic_500.csv",
+      "format": "csv",
+      "reading": null
+    },
     {
       "id": "en_100days_speaking",
       "lang": "en",
