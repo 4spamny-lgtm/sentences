@@ -5188,5 +5188,218 @@ else{
  paint();
 })();
 </script>
+
+    <style>
+#rv-method{display:none}
+#rv-speak-zone{display:none;margin-bottom:12px}
+#rv-reveal{width:100%;min-height:56px;font-size:16px}
+.rv-answer{font-size:20px;font-weight:700;line-height:1.6;padding:16px;border-radius:10px;background:#f0fff4;border:2px solid var(--success-color);color:#22543d;margin-bottom:12px;white-space:pre-wrap;text-align:center}
+.rv-answer rt{font-size:.5em;color:var(--text-muted);font-weight:400}
+.rv-grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rv-grade button{min-height:54px;flex-direction:column;gap:0;font-size:15px}
+.rv-grade small{font-size:11px;font-weight:500;opacity:.8}
+.rv-again{background:#fff5f5;color:#c53030;border:1px solid #feb2b2}
+.rv-hard{background:#fffaf0;color:#b7791f;border:1px solid #fbd38d}
+.rv-good{background:#f0fff4;color:#22543d;border:1px solid #9ae6b4}
+</style>
+<script>
+/* 복습 개편: 전용 화면(말하기 · 순서 맞추기 · 타이핑) + 상중하 채점 + 틀린 문장 재출제
+   단계는 복습에서만 올라간다. 학습 모드는 문장을 복습 목록에 넣기만 한다. */
+(()=>{
+ const KEY='sw_review_v1',METHOD_KEY='sw_review_method',MAX=15,DAY=86400000,INT=[1,3,7,14,30,60],TOP=INT.length-1;
+ const LABEL={good:'⭕ 완벽',hard:'△ 애매',again:'❌ 다시'};
+ const study=$('study-card'),row=$('common-action-row'),nx=$('next-btn'),homeBtn=$('sw-review-btn');
+ if(!study||!row||!nx||!homeBtn)return;
+ const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
+ const save=d=>store.set(KEY,JSON.stringify(d));
+ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
+ const nextLabel=nx.textContent;
+ let active=false,revealed=false,announced=false,wrong=0,hint=false,gaveUp=false,at=-1,tally={good:0,hard:0,again:0};
+ const inReview=()=>active&&progressSource==='review';
+ const method=()=>{const m=store.get(METHOD_KEY);return ['speak','click','write'].includes(m)?m:(STUDY_LANG==='en'?'speak':STUDY_LANG==='es'?'write':'click');};
+
+ /* ---------- 화면 요소 ---------- */
+ const bar=document.createElement('div');bar.className='mode-selector';bar.id='rv-method';
+ [['speak','🗣 말하기'],['click','🧩 순서 맞추기'],['write','⌨️ 타이핑']].forEach(([m,t])=>{
+  const b=document.createElement('div');b.className='mode-btn';b.dataset.m=m;b.textContent=t;b.onclick=()=>setMethod(m);bar.append(b);
+ });
+ study.insertBefore(bar,study.firstChild);
+
+ const zone=document.createElement('div');zone.id='rv-speak-zone';
+ zone.innerHTML='<button type="button" class="btn-primary" id="rv-reveal">👁 소리 내어 말한 뒤 정답 보기</button>'
+  +'<div id="rv-after" style="display:none"><div class="rv-answer" id="rv-answer"></div><div class="rv-grade">'
+  +'<button type="button" class="rv-again" data-g="again"><span>❌ 다시</span><small>못 떠올림</small></button>'
+  +'<button type="button" class="rv-hard" data-g="hard"><span>△ 애매</span><small>조금 다름 · 오래 걸림</small></button>'
+  +'<button type="button" class="rv-good" data-g="good"><span>⭕ 완벽</span><small>막힘 없이 똑같이</small></button>'
+  +'</div></div>';
+ $('flash-mode-zone').after(zone);
+
+ const giveBtn=document.createElement('button');giveBtn.type='button';giveBtn.className='btn-ghost';
+ giveBtn.textContent='🏳 모르겠음';giveBtn.style.display='none';
+ if(nx.parentElement===row)row.insertBefore(giveBtn,nx);else row.append(giveBtn);
+
+ const extras=[document.querySelector('#complete-card .session-stats'),$('review-list')];
+
+ function ui(){
+  const on=inReview();
+  bar.style.display=on?'flex':'none';
+  extras.forEach(e=>{if(e)e.style.display='';});
+  if(!on){zone.style.display='none';giveBtn.style.display='none';return;}
+  $('drill-mode-selector').style.display='none';
+  $('jump-row').style.display='none';
+  bar.querySelectorAll('.mode-btn').forEach(b=>b.classList.toggle('active',b.dataset.m===currentMode));
+  const speak=currentMode==='speak';
+  zone.style.display=speak?'block':'none';
+  $('rv-reveal').style.display=revealed?'none':'';
+  $('rv-after').style.display=revealed?'block':'none';
+  giveBtn.style.display=(!speak&&!gaveUp&&nx.style.display==='none')?'inline-flex':'none';
+  $('progress-indicator').innerText='남은 문장 '+(activeQuizList.length-currentIndex)+'개';
+ }
+
+ /* ---------- 채점 ---------- */
+ function record(q,g){
+  const k=norm(q.en);if(!k)return;
+  const db=load(),now=Date.now(),day=today();
+  let r=db[k];if(!r||r.g)r=db[k]={s:0,due:now};
+  if(g==='again'){r.s=0;r.due=now;}
+  else if(q.rvAgain){r.s=0;r.due=day+DAY;}            /* 이번 복습에서 한 번 틀렸던 문장: 내일 처음 단계부터 */
+  else if(g==='hard'){r.due=day+DAY;}                 /* 단계는 그대로, 내일 다시 */
+  else if((r.s||0)>=TOP){db[k]={g:1};save(db);return;}  /* 60일 단계까지 통과하면 졸업 */
+  else{r.s=(r.s||0)+1;r.due=day+INT[r.s]*DAY;}
+  r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||r.d||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;
+  save(db);
+ }
+ function autoGrade(){
+  if(gaveUp||hint||wrong>=2)return 'again';
+  return wrong===1?'hard':'good';
+ }
+ function finishCard(g){
+  const q=activeQuizList[currentIndex];if(!q)return;
+  if(!q.rvFirst){q.rvFirst=g;tally[g]++;}
+  record(q,g);
+  /* 틀린 문장은 몇 문제 뒤에 다시 낸다 */
+  if(g==='again')activeQuizList.splice(Math.min(activeQuizList.length,currentIndex+4),0,{...q,rvAgain:true});
+  currentIndex++;
+  if(currentIndex<activeQuizList.length)loadQuestion();else finish();
+ }
+ function finish(){
+  const n=tally.good+tally.hard+tally.again;
+  active=false;ui();
+  const left=Object.values(load()).filter(r=>r&&r.ko&&r.en&&r.due<=Date.now()).length;
+  study.style.display='none';
+  $('complete-card').style.display='block';
+  ['favorites-card','phrase-library-card','errorlog-card'].forEach(id=>{$(id).style.display='block';});
+  $('complete-msg').innerText='복습 '+n+'문장 완료 · '+LABEL.good+' '+tally.good+' · '+LABEL.hard+' '+tally.hard+' · '+LABEL.again+' '+tally.again
+   +(left?'\n아직 복습할 문장이 '+left+'개 더 있습니다.':'');
+  extras.forEach(e=>{if(e)e.style.display='none';});
+  window.scrollTo(0,0);
+ }
+
+ /* ---------- 말하기 ---------- */
+ function reveal(){
+  const q=activeQuizList[currentIndex];
+  if(!q||!inReview()||currentMode!=='speak'||revealed)return;
+  revealed=true;$('rv-answer').innerHTML=sentenceHtml(q);ui();
+  stopAllAudio();playCurrentAudio();
+ }
+ $('rv-reveal').onclick=reveal;
+ zone.querySelectorAll('.rv-grade button').forEach(b=>{b.onclick=()=>{if(inReview()&&revealed)finishCard(b.dataset.g);};});
+ document.addEventListener('keydown',e=>{
+  if(!inReview()||currentMode!=='speak'||study.style.display==='none')return;
+  if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName||''))return;
+  if(!revealed&&(e.key===' '||e.key==='Enter')){e.preventDefault();reveal();}
+  else if(revealed&&['1','2','3'].includes(e.key))finishCard(['again','hard','good'][Number(e.key)-1]);
+ });
+
+ /* ---------- 순서 맞추기 · 타이핑 ---------- */
+ function giveUp(){
+  const q=activeQuizList[currentIndex];
+  if(!q||!inReview()||nx.style.display!=='none')return;
+  gaveUp=true;announced=true;
+  const box=$('hint-display');box.innerHTML='정답: '+sentenceHtml(q);box.style.display='block';
+  $('text-answer').disabled=true;
+  const msg=$('status-msg');msg.innerText='정답을 확인했습니다 · 판정: '+LABEL.again;msg.style.color='var(--text-muted)';
+  playCurrentAudio();
+  nx.textContent='다음 문제 ➡️';nx.style.display='inline-flex';giveBtn.style.display='none';
+ }
+ giveBtn.onclick=giveUp;
+ /* 문제를 완성하면 판정을 알려 준다 */
+ new MutationObserver(()=>{
+  if(!inReview()||currentMode==='speak'||nx.style.display==='none')return;
+  giveBtn.style.display='none';
+  if(announced)return;announced=true;
+  $('status-msg').innerText+=' · 판정: '+LABEL[autoGrade()];
+ }).observe(nx,{attributes:true,attributeFilter:['style']});
+
+ function setMethod(m){
+  if(!inReview())return;
+  store.set(METHOD_KEY,m);currentMode=m;studyTrack='drill';loadQuestion();
+ }
+
+ /* ---------- 시작 ---------- */
+ function start(){
+  if(libBusy)return alert('학습자료를 불러오는 중입니다.');
+  const now=Date.now();
+  const due=Object.values(load()).filter(r=>r&&r.ko&&r.en&&r.due<=now).sort((a,b)=>(a.s||0)-(b.s||0)||a.due-b.due).slice(0,MAX);
+  if(!due.length)return alert('지금 복습할 문장이 없습니다.');
+  rawDataset=parseDataText($('data-input').value.trim());
+  activeQuizList=shuffleInPlace(due.map(r=>({ko:r.ko,en:r.en,enDisplay:r.d||'',furigana:r.f||'',mission:r.m||''})));
+  progressSource='review';progressFingerprint='';progressOrder=[];progressLabelText='';
+  currentIndex=0;at=-1;tally={good:0,hard:0,again:0};
+  currentMode=method();studyTrack='drill';sessionStats={free:0,reuse:0,phrase:0};sessionLog=[];
+  active=true;
+  enterStudyUI();loadQuestion();
+ }
+ homeBtn.onclick=start;
+
+ /* ---------- 기존 함수에 연결 ---------- */
+ const oldLoad=loadQuestion;
+ loadQuestion=function(...a){
+  if(inReview()){
+   if(currentIndex!==at){at=currentIndex;wrong=0;hint=false;gaveUp=false;}
+   revealed=false;announced=gaveUp;nx.textContent=nextLabel;
+  }
+  return oldLoad.apply(this,a);
+ };
+ const oldUI=syncModeUI;
+ syncModeUI=function(...a){const r=oldUI.apply(this,a);ui();return r;};
+ const oldHint=showFirstLetterHint;
+ showFirstLetterHint=function(...a){if(inReview())hint=true;return oldHint.apply(this,a);};
+ const oldPick=attemptSelectWord;
+ attemptSelectWord=function(word,id){
+  const count=()=>document.querySelectorAll('#user-assembled-zone .word-card').length;
+  const before=count(),c=$(id),skip=!c||c.classList.contains('used')||before>=originalWords.length;
+  const r=oldPick.apply(this,arguments);
+  if(inReview()&&!skip&&count()===before)wrong++;
+  return r;
+ };
+ const oldSetup=returnToSetup;
+ returnToSetup=function(...a){active=false;nx.textContent=nextLabel;const r=oldSetup.apply(this,a);ui();return r;};
+
+ /* 학습 모드에서 넘길 때: 기존 채점 결과를 새 규칙으로 정리한다
+    · 틀림 → 처음 단계, 바로 복습 대상
+    · 새 문장 → 내일부터 복습
+    · 이미 복습 목록에 있는 문장 → 단계 · 날짜 그대로 */
+ function settle(k,before){
+  const db=load(),after=db[k];if(!after)return;
+  if(!after.g&&after.s===0&&after.due<=Date.now())return;
+  if(before)db[k]=(before.g||after.g)?before:Object.assign(after,{s:before.s,due:before.due});
+  else{after.s=0;after.due=today()+DAY;}
+  save(db);
+ }
+ const oldNext=goNextQuestion;
+ goNextQuestion=function(...a){
+  if(inReview()){
+   if(currentMode==='speak'||nx.style.display==='none')return;   /* 말하기는 채점 버튼으로만 넘어간다 */
+   return finishCard(autoGrade());
+  }
+  const q=activeQuizList[currentIndex],k=q?norm(q.en):'',before=k?load()[k]:undefined;
+  const r=oldNext.apply(this,a);
+  if(k)try{settle(k,before);}catch(e){}
+  return r;
+ };
+})();
+</script>
+    
                                    </body>
 </html>
