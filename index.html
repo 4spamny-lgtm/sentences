@@ -5480,5 +5480,22 @@ else{
  paint();
 })();
 </script>
+<style id="study-layout-alignment">
+/* All study modes share the same header and navigation geometry. */
+body.sp-open { padding:40px 20px; }
+#study-card, #sentence-practice-card { padding:16px 20px; }
+body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
+#drill-mode-selector.hier-nav { width:100%; margin:0 0 12px; flex:none; }
+#sentence-practice-card #drill-mode-selector.hier-nav { margin-bottom:0; }
+#drill-mode-selector .hn-main { width:100%; }
+#drill-mode-selector .hn-main button { height:38px; line-height:20px; padding:9px 4px; }
+#drill-mode-selector .hn-main button:focus:not(:focus-visible) { outline:none; }
+#drill-mode-selector .hn-main button:focus-visible { outline:2px solid var(--primary-color); outline-offset:-2px; }
+@media(max-width:640px) {
+ body.sp-open { padding:20px 12px; }
+ #study-card, #sentence-practice-card { padding:16px 12px; }
+ body.sp-open #sentence-practice-card { height:calc(100dvh - 116px); }
+}
+</style>
 </body>
 </html>
