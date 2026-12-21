@@ -5443,5 +5443,42 @@ else{
 })();
 
 </script>
+<style>
+#drill-mode-selector.hier-nav{display:flex;flex-direction:column;gap:3px;padding:0;background:none;border-radius:0;margin-bottom:12px;flex:none}
+.hier-nav .hn-main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#edf2f7;padding:4px;border-radius:8px}
+.hier-nav .hn-main button{background:transparent;color:var(--text-muted);padding:9px 4px;font-size:14px;white-space:nowrap;min-width:0}
+.hier-nav .hn-main button.active{background:white;color:var(--primary-color);box-shadow:0 1px 3px #0001}
+.hier-nav .hn-sub,.hier-nav .rp-tabs{display:flex;gap:3px;padding:0;background:none;border-radius:0;border-bottom:1px solid var(--border-color)}
+#drill-mode-selector.hier-nav .hn-sub .mode-btn,#drill-mode-selector.hier-nav .rp-tabs button{flex:1 1 0;min-width:0;white-space:nowrap;font-size:13px;padding:7px 2px;border-radius:0;border-bottom:2px solid transparent;background:none;box-shadow:none;color:var(--text-muted);font-weight:600;text-align:center}
+#drill-mode-selector.hier-nav .hn-sub .mode-btn.active,#drill-mode-selector.hier-nav .rp-tabs button.active{color:var(--primary-color);border-bottom-color:var(--primary-color);background:none;box-shadow:none}
+.hier-nav [hidden]{display:none!important}
+#sentence-practice-card .hier-nav{margin:0;flex:none}
+</style>
+<script>
+(()=>{
+ const bar=$('drill-mode-selector'), sp=$('sentence-practice-card'), study=$('study-card'), tabs=sp.querySelector('.rp-tabs');
+ if(!bar||!sp||!tabs)return;
+ const ids={choice:'mode-choice-btn',write:'mode-write-btn',click:'mode-click-btn',flash:'mode-flash-btn'};
+ const names={choice:'고르기',write:'타이핑',click:'순서맞추기',flash:'카드'};
+ const free=$('mode-free-btn'),copy=$('mode-copy-btn');
+ const main=document.createElement('div');main.className='hn-main';
+ const sub=document.createElement('div');sub.className='hn-sub';
+ const buttons={};
+ let lastQuiz=Object.hasOwn(ids,currentMode)?currentMode:'choice';
+ for(const [k,t] of [['quiz','문제풀기'],['free','직접작문'],['repeat','반복연습']]){
+  const b=document.createElement('button');b.type='button';b.textContent=t;buttons[k]=b;main.append(b);
+  b.onclick=()=>{if(k==='repeat'){if(sp.hidden)copy.click();}else if(k==='free'){if(!sp.hidden||currentMode!=='free')free.click();}else{if(!sp.hidden||!Object.hasOwn(ids,currentMode))$(ids[lastQuiz]).click();}paint();};
+ }
+ for(const [k,id] of Object.entries(ids)){const b=$(id);b.textContent=names[k];b.setAttribute('role','button');b.tabIndex=0;b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();b.click();}});sub.append(b);}
+ free.hidden=true;copy.hidden=true;bar.classList.add('hier-nav');bar.prepend(main,sub);bar.append(tabs);
+ function paint(){const k=!sp.hidden?'repeat':currentMode==='free'?'free':'quiz';if(k==='quiz'&&Object.hasOwn(ids,currentMode))lastQuiz=currentMode;
+  for(const [id,b] of Object.entries(buttons)){b.classList.toggle('active',id===k);b.setAttribute('aria-pressed',String(id===k));}
+  sub.hidden=k!=='quiz';tabs.hidden=k!=='repeat';
+ }
+ const sync=syncModeButtons;syncModeButtons=function(...a){const r=sync.apply(this,a);paint();return r;};
+ new MutationObserver(paint).observe(sp,{attributes:true,attributeFilter:['hidden']});
+ paint();
+})();
+</script>
 </body>
 </html>
