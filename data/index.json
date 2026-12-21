@@ -1,6 +1,25 @@
+
 {
   "version": 1,
   "bundles": [
+    {
+      "id": "en_100days_speaking",
+      "lang": "en",
+      "title": "영어 스피킹 100일",
+      "count": 0,
+      "path": "en/en_100days_speaking.csv",
+      "format": "csv",
+      "reading": null
+    },
+    {
+      "id": "en_100days_conversation",
+      "lang": "en",
+      "title": "영어회화 100일",
+      "count": 602,
+      "path": "en/en_100days_conversation.csv",
+      "format": "csv",
+      "reading": null
+    },
     {
       "id": "es_vocab_basic",
       "lang": "es",
@@ -19,7 +38,7 @@
       "format": "csv",
       "reading": "furigana"
     },
-            {
+    {
       "id": "ja_vocab_katakana",
       "lang": "ja",
       "title": "가타가나 단어",
@@ -28,7 +47,6 @@
       "format": "csv",
       "reading": null
     },
-
     {
       "id": "japanese_basic_200",
       "lang": "ja",
