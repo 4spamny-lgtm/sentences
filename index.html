@@ -6,13 +6,13 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="format-detection" content="telephone=no">
-    <meta name="theme-color" content="#2b6cb0">
+    <meta name="theme-color" content="#376ba4">
     <meta name="apple-mobile-web-app-title" content="문장 공방">
     <title>문장 공방 — 자유작문 + 핵심표현 보관함</title>
     <style>
         :root {
-            --primary-color: #2b6cb0;
-            --primary-hover: #1d4ed8;
+            --primary-color: #376ba4;
+            --primary-hover: #2d598b;
             --bg-color: #f7fafc;
             --card-bg: #ffffff;
             --text-color: #2d3748;
@@ -21,7 +21,7 @@
             --success-color: #48bb78;
             --fail-color: #f56565;
             --warning-color: #ed8936;
-            --purple: #6b46c1;
+            --purple: #875da3;
         }
 
         * {
@@ -195,7 +195,7 @@
         .favorite-btn.active { color: #ecc94b; }
         .favorite-btn:hover { transform: scale(1.1); }
 
-        .audio-btn { background: #ebf8ff; color: #2b6cb0; padding: 6px 12px; font-size: 13px; }
+        .audio-btn { background: #ebf8ff; color: #376ba4; padding: 6px 12px; font-size: 13px; }
 
         .korean-text {
             font-size: 22px; font-weight: 700; color: #1a202c;
@@ -282,7 +282,7 @@
 
         /* 바꿔 말하기 미션 — 정답을 확인한 뒤에만 보여 준다 */
         .mission-box {
-            display: none; background: #f8f7ff; border: 1px solid #dfdafd; color: #44337a;
+            display: none; background: #f3eff7; border: 1px solid #e0d5e9; color: #44337a;
             padding: 12px 14px; border-radius: 8px; font-size: 14px; margin-bottom: 16px;
             line-height: 1.6; white-space: pre-wrap; word-break: keep-all;
         }
@@ -368,7 +368,7 @@
         .pick-word.picked { background: var(--warning-color); color: #fff; border-style: solid; }
 
         .reuse-box {
-            background: #f8f7ff; border: 1px solid #dfdafd;
+            background: #f3eff7; border: 1px solid #e0d5e9;
             border-radius: 10px; padding: 14px; margin-bottom: 12px;
         }
 
@@ -516,17 +516,17 @@
             border: 1.5px solid var(--border-color); border-radius: 12px;
             padding: 16px; background: #fff; text-align: left;
         }
-        .track-card.free { border-color: #dfdafd; background: #fbfaff; }
+        .track-card.free { border-color: #e0d5e9; background: #f3eff7; }
         .track-card h3 { font-size: 15px; margin-bottom: 4px; }
         .track-card .desc { font-size: 12px; margin-bottom: 12px; line-height: 1.55; }
         .track-card .action-row { margin-bottom: 0; }
         .track-card button { width: 100%; }
         .btn-purple { background: var(--purple); color: #fff; }
-        .btn-purple:hover:not(:disabled) { background: #553c9a; }
+        .btn-purple:hover:not(:disabled) { background: #704b8a; }
 
         .free-mode-bar {
             display: none; align-items: center; justify-content: space-between;
-            gap: 10px; flex-wrap: wrap; background: #f8f7ff; border: 1px solid #dfdafd;
+            gap: 10px; flex-wrap: wrap; background: #f3eff7; border: 1px solid #e0d5e9;
             border-radius: 10px; padding: 10px 14px; margin-bottom: 20px;
         }
         .free-mode-bar b { color: var(--purple); font-size: 15px; }
@@ -827,7 +827,7 @@
         <div class="fav-row" style="margin-top: 14px;">
             <button class="btn-secondary" onclick="addFavoriteManually()" title="즐겨찾기에 문장 직접 추가">＋ 추가</button>
             <button class="btn-secondary" id="fav-study-btn" onclick="startStudy('fav', 'drill')" style="background: #fef3c7; color: #b45309;" title="즐겨찾기 문장으로 문장 훈련">🗂️ 문장 훈련</button>
-            <button class="btn-secondary" onclick="startStudy('fav', 'free')" style="background: #f3f0ff; color: #553c9a;" title="즐겨찾기 문장으로 자유작문">✍️ 자유작문</button>
+            <button class="btn-secondary" onclick="startStudy('fav', 'free')" style="background: #f3f0ff; color: #704b8a;" title="즐겨찾기 문장으로 자유작문">✍️ 자유작문</button>
             <button class="btn-ghost" onclick="exportFavoritesCSV()" title="즐겨찾기 CSV 저장">⬇ CSV 저장</button>
             <button class="btn-ghost" onclick="document.getElementById('fav-csv-file').click()" title="즐겨찾기 CSV 불러오기">⬆ CSV 불러오기</button>
             <button class="btn-danger" onclick="clearFavorites()" title="즐겨찾기 비우기">🗑 비우기</button>
@@ -853,7 +853,7 @@
 
         <div class="fav-row" style="margin-top: 14px;">
             <button class="btn-secondary" id="phrase-study-btn" onclick="startStudy('phrase', 'drill')" style="background: #fef3c7; color: #b45309;" title="핵심표현 예문으로 문장 훈련">🗂️ 문장 훈련</button>
-            <button class="btn-secondary" id="phrase-free-btn" onclick="startStudy('phrase', 'free')" style="background: #f3f0ff; color: #553c9a;" title="핵심표현 예문으로 자유작문">✍️ 자유작문</button>
+            <button class="btn-secondary" id="phrase-free-btn" onclick="startStudy('phrase', 'free')" style="background: #f3f0ff; color: #704b8a;" title="핵심표현 예문으로 자유작문">✍️ 자유작문</button>
         </div>
         <div class="fav-note" id="phrase-note" style="display:none; margin-top: 10px;"></div>
 
@@ -1339,6 +1339,13 @@ function sentenceHtml(item) {
     }
     return escapeHtml(item ? (item.enDisplay || item.en) : '');
 }
+function repeatSentenceHtml(item) {
+    if (store.get('sw_rp_reading_hide') === '1') return escapeHtml(item ? (item.enDisplay || item.en) : '');
+    const previous = showFurigana;
+    try { showFurigana = true; return sentenceHtml(item); }
+    finally { showFurigana = previous; }
+}
+
 
 /* 따옴표를 인식하는 CSV 파서 (셀 안의 쉼표·줄바꿈 보호) */
 function parseCSVText(text, delimiter = ',') {
@@ -4411,7 +4418,7 @@ function spRender(){
  const list=$('sp-list'),scroll=list.scrollTop;
  const visible=spOrder.filter(i=>{const q=spRows[i],met=target>0&&spCount(i)>=target;return (filter==='all'||filter==='remaining'&&!met||filter==='done'&&met)&&(!query||(q.ko+' '+q.en).toLowerCase().includes(query));});
  $('sp-total').textContent=visible.length+' / '+spRows.length+'개';
- list.innerHTML=visible.map(i=>{const q=spRows[i],count=spCount(i),met=target>0&&count>=target;return `<div class="sp-row"><span class="sp-num">${q.number}</span><div>${lang!=='ko'?`<div class="sp-en">${sentenceHtml(q)} <button class="sp-audio" aria-label="문장 듣기" onclick="spListen(${i})">🔊</button></div>`:''}${lang!=='en'?`<div class="sp-ko">${escapeHtml(q.ko)}</div>`:''}</div><div class="sp-actions"><span class="sp-count ${met?'met':''}">${met?'✓ ':''}${count}${target?'/'+target:''}회</span><button class="btn-ghost btn-mini" onclick="spPass(${i})">Pass</button></div></div>`;}).join('')||'<div class="library-empty">표시할 문장이 없습니다.</div>';
+ list.innerHTML=visible.map(i=>{const q=spRows[i],count=spCount(i),met=target>0&&count>=target;return `<div class="sp-row"><span class="sp-num">${q.number}</span><div>${lang!=='ko'?`<div class="sp-en">${repeatSentenceHtml(q)} <button class="sp-audio" aria-label="문장 듣기" onclick="spListen(${i})">🔊</button></div>`:''}${lang!=='en'?`<div class="sp-ko">${escapeHtml(q.ko)}</div>`:''}</div><div class="sp-actions"><span class="sp-count ${met?'met':''}">${met?'✓ ':''}${count}${target?'/'+target:''}회</span><button class="btn-ghost btn-mini" onclick="spPass(${i})">Pass</button></div></div>`;}).join('')||'<div class="library-empty">표시할 문장이 없습니다.</div>';
  list.scrollTop=scroll;$('sp-undo').disabled=!spUndoStack.length;
 }
 function spListen(i){speak(audioText(spRows[i]),$('quiz-language').value);}
@@ -4693,7 +4700,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
 #setup-card .sw-today .sw-continue-btn:disabled{opacity:1}
 #setup-card .sw-today .sw-others{display:flex;flex-direction:column;gap:6px;margin:0}
 #setup-card .sw-today .sw-others:empty{display:none}
-#setup-card .sw-today .sw-others button{display:block;width:100%;min-height:40px;padding:8px 12px;border-radius:9px;background:#ebf8ff;border:0;color:#2b6cb0;font-size:13px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#setup-card .sw-today .sw-others button{display:block;width:100%;min-height:40px;padding:8px 12px;border-radius:9px;background:#ebf8ff;border:0;color:#376ba4;font-size:13px;font-weight:600;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     
     /* 새로 시작 */
 #setup-card .sw-library{margin:0}
@@ -5438,9 +5445,19 @@ else{
  function buildJump(){const input=el('rp-jump-number'),list=el('rp-jump-list');input.max=String(rows.length);input.value='';input.disabled=!rows.length;el('rp-jump-btn').disabled=!rows.length;list.disabled=!rows.length;el('rp-jump-total').textContent='/ '+rows.length;list.replaceChildren(new Option('문장 목록에서 선택',''));rows.forEach((q,i)=>{const source='원본 '+q.source+(q.parts>1?'-'+q.part:'');const preview=el('rp-hide').checked?(el('rp-ko-hide').checked?'':q.ko):q.text;list.add(new Option(`${i+1}. [${source}] ${preview.slice(0,100)}`,String(i+1)));});}
  function jumpTo(value){const n=Number(value);if(!Number.isInteger(n)||n<1||n>rows.length){status('1~'+rows.length+' 사이의 문장 번호를 입력해 주세요.');return;}const resume=playing;stop();pos=n-1;rep=0;round=0;el('rp-jump-number').value='';el('rp-jump-list').value='';store.set(progressKey(),rows[pos].key);paint();status(n+'번 문장으로 이동');if(resume)play();}
  el('rp-jump-btn').onclick=()=>jumpTo(val('rp-jump-number'));el('rp-jump-number').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();jumpTo(e.currentTarget.value);}});el('rp-jump-list').onchange=e=>{if(e.target.value)jumpTo(e.target.value);};
- $('furigana-toggle').addEventListener('change',()=>{if(!card.hidden){if(mode==='write')spRender();else paint();}});
+ const readingControls=[];
+ if(STUDY_LANG==='ja'||STUDY_LANG==='zh') {
+  for(const target of [card.querySelector('.sp-tools'),panel.querySelector('.rp-top-options')]) {
+   const label=document.createElement('label');label.className='rp-reading-option';
+   const input=document.createElement('input');input.type='checkbox';input.checked=store.get('sw_rp_reading_hide')==='1';
+   label.append(input,document.createTextNode(STUDY_LANG==='zh'?' 병음 숨기기':' 후리가나 숨기기'));
+   if(target===panel.querySelector('.rp-top-options'))el('rp-wait-options').before(label);else target.append(label);
+   readingControls.push(input);
+   input.addEventListener('change',()=>{store.set('sw_rp_reading_hide',input.checked?'1':'0');readingControls.forEach(c=>c.checked=input.checked);if(mode==='write')spRender();else paint();});
+  }
+ }
  function progressKey(){return 'sw_rp_position_'+mode+'_'+fingerprintOf(spRows,'data');}
- function paint(){const q=rows[pos];el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=sentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
+ function paint(){const q=rows[pos];el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=repeatSentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
  function select(m){stop();mode=m;panel.dataset.mode=m;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rp===m));original.forEach(e=>{if(e.id==='drill-mode-selector')return;e.style.display=m==='write'?'':'none';});panel.hidden=m==='write';if(m!=='write'){build();status('재생 준비');} }
  tabs.onclick=e=>{const m=e.target.dataset.rp;if(m)select(m);};
  async function playText(text, speed, token){const lang=el('quiz-language').value;const start=performance.now();if(cloudActive()){const g=cloudLang(lang),v=pickCloudVoice(lang),key=(v||g)+'|'+text; if(!cloudCache.has(key)){const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(cloudKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{text},voice:v?{languageCode:g,name:v}:{languageCode:g},audioConfig:{audioEncoding:'MP3',speakingRate:0.9}})});if(!r.ok)throw Error('Google TTS HTTP '+r.status);const d=await r.json();if(!d.audioContent)throw Error('음원 없음');cloudCache.set(key,'data:audio/mp3;base64,'+d.audioContent);}if(token!==run)return 0;const a=ensureAudio();activeAudio=a;a.src=cloudCache.get(key);a.playbackRate=speed;return await new Promise((resolve,reject)=>{let began=performance.now(),settled=false;const cleanup=()=>{settled=true;a.removeEventListener('ended',end);a.removeEventListener('error',err);a.removeEventListener('playing',begin);cancelPending=null;a.playbackRate=1;};const begin=()=>{began=performance.now();};const end=()=>{const dur=Number.isFinite(a.duration)?a.duration/speed:(performance.now()-began)/1000;cleanup();resolve(dur);};const err=()=>{if(settled)return;cleanup();reject(Error('음원 재생 실패'));};cancelPending=()=>{cleanup();resolve(0);};a.addEventListener('ended',end);a.addEventListener('error',err);a.addEventListener('playing',begin);a.play().catch(err);});}
@@ -5521,7 +5538,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 .rp-panel[data-mode="shadow"] #rp-ko:empty {display:none}
 .rp-panel[data-mode="shadow"] #rp-status {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:600;line-height:1.4;min-height:26px;padding:4px 10px;border-radius:999px;background:#e8edf3;color:#64748b}
 .rp-panel[data-mode="shadow"] #rp-status::before {content:'▷';font-size:14px;line-height:1;width:15px;text-align:center}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="playing"] {background:#e5f0fc;color:#2b6cb0}
+.rp-panel[data-mode="shadow"] #rp-status[data-state="playing"] {background:#e5f0fc;color:#376ba4}
 .rp-panel[data-mode="shadow"] #rp-status[data-state="playing"]::before {content:'';height:15px;background:linear-gradient(currentColor,currentColor) left center/3px 7px no-repeat,linear-gradient(currentColor,currentColor) center/3px 15px no-repeat,linear-gradient(currentColor,currentColor) right center/3px 10px no-repeat;animation:rp-wave .65s ease-in-out infinite alternate}
 .rp-panel[data-mode="shadow"] #rp-status[data-state="speaking"] {background:#e5f5ed;color:#26734d}
 .rp-panel[data-mode="shadow"] #rp-status[data-state="speaking"]::before {content:'◉'}
@@ -5535,20 +5552,20 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 #drill-mode-selector.hier-nav{gap:0}
 #drill-mode-selector.hier-nav .hn-main{gap:8px;padding:0;background:transparent}
 #drill-mode-selector.hier-nav .hn-main button{height:40px;padding:7px 4px;border:1px solid #d6e3f0;border-radius:8px 8px 0 0;background:#fff;color:#52657a;font-size:14px;font-weight:700;gap:7px;box-shadow:none}
-#drill-mode-selector.hier-nav .hn-main button[data-section="free"]{background:#fff;border-color:#e4d9f5;color:#6b46c1}
-#drill-mode-selector.hier-nav .hn-main button.active{background:#2b6cb0;border-color:#2b6cb0;color:#fff}
-#drill-mode-selector.hier-nav .hn-main button[data-section="free"].active{background:#6b46c1;border-color:#6b46c1;color:#fff}
-#drill-mode-selector.hier-nav .hn-sub,#drill-mode-selector.hier-nav .rp-tabs{display:flex;align-items:center;gap:4px;padding:7px 6px;background:#eaf2fc;border:1px solid #cbddef;border-top:3px solid #2b6cb0;border-radius:0 0 8px 8px}
+#drill-mode-selector.hier-nav .hn-main button[data-section="free"]{background:#fff;border-color:#e0d5e9;color:#875da3}
+#drill-mode-selector.hier-nav .hn-main button.active{background:#376ba4;border-color:#376ba4;color:#fff}
+#drill-mode-selector.hier-nav .hn-main button[data-section="free"].active{background:#875da3;border-color:#875da3;color:#fff}
+#drill-mode-selector.hier-nav .hn-sub,#drill-mode-selector.hier-nav .rp-tabs{display:flex;align-items:center;gap:4px;padding:7px 6px;background:#edf2f8;border:1px solid #cbd9e8;border-top:3px solid #376ba4;border-radius:0 0 8px 8px}
 #drill-mode-selector.hier-nav .hn-sub::before,#drill-mode-selector.hier-nav .rp-tabs::before{content:none;display:none}
 #drill-mode-selector.hier-nav .hn-sub .mode-btn,#drill-mode-selector.hier-nav .rp-tabs button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:32px;padding:5px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:#52657a;font-size:13px;font-weight:600;line-height:1.3}
-#drill-mode-selector.hier-nav .hn-sub .mode-btn.active,#drill-mode-selector.hier-nav .rp-tabs button.active{background:#fff;color:#2b6cb0;border:1px solid #9bbcdf;box-shadow:0 1px 2px #203b5910}
+#drill-mode-selector.hier-nav .hn-sub .mode-btn.active,#drill-mode-selector.hier-nav .rp-tabs button.active{background:#fff;color:#376ba4;border:1px solid #a6bdd7;box-shadow:0 1px 2px #203b5910}
 #drill-mode-selector.hier-nav svg.nav-icon{width:17px;height:17px;flex:none;pointer-events:none}
 #drill-mode-selector.hier-nav .hn-sub svg.nav-icon,#drill-mode-selector.hier-nav .rp-tabs svg.nav-icon{width:14px;height:14px}
 #drill-mode-selector.hier-nav button:hover:not(.active),#drill-mode-selector.hier-nav .mode-btn:hover:not(.active){filter:brightness(.96)}
 @media(max-width:420px){#drill-mode-selector.hier-nav .hn-main{gap:5px}#drill-mode-selector.hier-nav .hn-main button{font-size:13px;gap:4px}#drill-mode-selector.hier-nav .hn-sub .mode-btn,#drill-mode-selector.hier-nav .rp-tabs button{font-size:12px;gap:3px}#drill-mode-selector.hier-nav .hn-sub svg.nav-icon{display:none}}
 
-#drill-mode-selector.hier-nav .hn-main button.active{border-bottom-color:#2b6cb0}
-#drill-mode-selector.hier-nav .hn-main button[data-section="free"].active{border-radius:8px;border-bottom-color:#6b46c1}
+#drill-mode-selector.hier-nav .hn-main button.active{border-bottom-color:#376ba4}
+#drill-mode-selector.hier-nav .hn-main button[data-section="free"].active{border-radius:8px;border-bottom-color:#875da3}
 #drill-mode-selector.hier-nav:has(.hn-main button[data-section="free"].active) .hn-main button{border-radius:8px}
 </style>
 <script>
@@ -5561,5 +5578,34 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  for(const [id,k] of [['mode-choice-btn','quiz'],['mode-write-btn','keyboard'],['mode-click-btn','click'],['mode-flash-btn','flash']])add(document.getElementById(id),k);
 })();
 </script>
+
+<style id="distinct-study-colors">
+:root{--repeat-accent:#3a795e;--repeat-light:#edf4ef;--repeat-line:#bfd5c6;--quiz-accent:#376ba4;--quiz-light:#edf2f8;--quiz-line:#cbd9e8;--writing-accent:#875da3}
+#setup-card .track-card.practice{background:var(--repeat-light);border-color:var(--repeat-line)}
+#setup-card .track-card.practice h3{color:var(--repeat-accent)}
+#setup-card .track-card.practice .btn-primary{background:var(--repeat-accent)}
+#setup-card .track-card.practice .btn-primary:hover{background:#30664f}
+#setup-card .track-card:not(.practice):not(.free){background:#edf2f8;border-color:var(--quiz-line)}
+#setup-card .track-card:not(.practice):not(.free) h3{color:var(--quiz-accent)}
+#setup-card .track-card.free h3{color:var(--writing-accent)}
+#drill-mode-selector.hier-nav .hn-main button[data-section="repeat"]{color:var(--repeat-accent);border-color:var(--repeat-line);background:#fff}
+#drill-mode-selector.hier-nav .hn-main button[data-section="repeat"].active{background:var(--repeat-accent);border-color:var(--repeat-accent);color:white}
+#drill-mode-selector.hier-nav .hn-main button[data-section="quiz"]:not(.active){color:var(--quiz-accent)}
+#drill-mode-selector.hier-nav .rp-tabs{background:var(--repeat-light);border-color:var(--repeat-line);border-top-color:var(--repeat-accent)}
+#drill-mode-selector.hier-nav .rp-tabs button{color:#496858}
+#drill-mode-selector.hier-nav .rp-tabs button.active{color:var(--repeat-accent);border-color:var(--repeat-line);background:white}
+#sentence-practice-card #rp-play{background:var(--repeat-accent)}
+#sentence-practice-card #rp-play:hover{background:#30664f}
+#sentence-practice-card .rp-reading-option{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+#sentence-practice-card .rp-reading-option input{margin:0;accent-color:var(--repeat-accent)}
+</style>
+<style id="palette-a4-final">
+:root{--writing-light:#f3eff7;--writing-line:#e0d5e9}
+#setup-card .track-card.free{background:var(--writing-light);border-color:var(--writing-line)}
+#sentence-practice-card{--primary-color:var(--repeat-accent);--primary-hover:#30664f}
+#sentence-practice-card .rp-panel #rp-status[data-state="playing"]{background:var(--repeat-light);color:var(--repeat-accent)}
+#sentence-practice-card .rp-top-options input[type=checkbox]{accent-color:var(--repeat-accent)}
+#study-card:has(.hn-main button[data-section="free"].active){--primary-color:var(--writing-accent);--primary-hover:#704b8a}
+</style>
 </body>
 </html>
