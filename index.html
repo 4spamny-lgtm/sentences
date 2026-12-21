@@ -5465,7 +5465,7 @@ else{
  const sub=document.createElement('div');sub.className='hn-sub';
  const buttons={};
  let lastQuiz=Object.hasOwn(ids,currentMode)?currentMode:'choice';
- for(const [k,t] of [['quiz','문제풀기'],['free','직접작문'],['repeat','반복연습']]){
+ for(const [k,t] of [['repeat','반복연습'],['quiz','문제풀기'],['free','직접작문']]){
   const b=document.createElement('button');b.type='button';b.textContent=t;buttons[k]=b;main.append(b);
   b.onclick=()=>{if(k==='repeat'){if(sp.hidden)copy.click();}else if(k==='free'){if(!sp.hidden||currentMode!=='free')free.click();}else{if(!sp.hidden||!Object.hasOwn(ids,currentMode))$(ids[lastQuiz]).click();}paint();};
  }
@@ -5497,5 +5497,9 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  body.sp-open #sentence-practice-card { height:calc(100dvh - 116px); }
 }
 </style>
+<script>
+/* Keep existing labels and handlers; move the repeat card first. */
+(()=>{const grid=document.querySelector('#setup-card .track-grid');const practice=grid?.querySelector('.track-card.practice');if(practice)grid.prepend(practice);})();
+</script>
 </body>
 </html>
