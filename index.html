@@ -924,6 +924,7 @@
  <label>목표 <select id="sp-target" onchange="spTarget()"><option value="3">3회</option><option value="5">5회</option><option value="10">10회</option><option value="0">없음</option></select></label>
  <select id="sp-filter" aria-label="연습 횟수 필터" onchange="spRender()"><option value="all">전체</option><option value="remaining">목표 미달성</option><option value="done">목표 달성</option></select>
  <input id="sp-search" type="search" placeholder="문장 검색" oninput="spRender()">
+ <select id="sw-copy-kind" aria-label="복사할 언어"><option value="current">현재 표시</option><option value="ko">한글만</option><option value="en">원문만</option><option value="both">원문 + 한글</option></select><button type="button" id="sw-copy-clean" class="btn-ghost btn-mini">텍스트 복사</button><span id="sw-copy-status" class="desc" role="status"></span>
  </div>
  <div class="sp-list" id="sp-list"></div>
  <div class="sp-grip" id="sp-grip" role="separator" aria-label="연습장 높이 조절" aria-orientation="horizontal" tabindex="0"></div>
@@ -1645,6 +1646,7 @@ function listForCheck(source) {
 }
 
 function saveProgress() {
+    if(progressSource==='rangefree')return;
     if (!activeQuizList.length || !progressOrder.length) return;
     // 마지막 문제까지 끝냈다면 남길 게 없다
     if (currentIndex >= activeQuizList.length) return clearProgress(progressSource, progressFingerprint);
@@ -2952,7 +2954,7 @@ function evaluateFree() {
     buildPickWords(q);
     showPhrase(q);
     showFreeStep('free-step-compare');
-    playCurrentAudio();
+    if(progressSource!=='rangefree')playCurrentAudio();
 }
 
 /* 원문 단어를 클릭해서 핵심표현 입력칸에 담기 */
@@ -4389,6 +4391,7 @@ if (navigator.storage && navigator.storage.persist) {
 }
 
 // Independent CSV practice; does not change quiz or free-writing progress.
+let swPracticeOrigin='data';
 let spRows=[], spOrder=[], spCounts={}, spUndoStack=[], spPadKey='';
 const SP_COUNTS='sw_sentence_practice_counts_v1';
 function openSentencePractice(){
@@ -4397,6 +4400,7 @@ function openSentencePractice(){
  if(wrongRoom(data)){alert('학습 언어가 일치하지 않습니다.');return;}
  if(!data.length){alert('연습할 CSV 문장을 먼저 입력해 주세요.');return;}
  const occurrences=new Map();
+ swPracticeOrigin='data';
  spRows=data.map((q,i)=>{const base=JSON.stringify([q.ko,q.en]);const n=occurrences.get(base)||0;occurrences.set(base,n+1);return {...q,key:JSON.stringify([base,n]),number:i+1};});
  spCounts=store.json(SP_COUNTS,'{}'); if(!spCounts||typeof spCounts!=='object'||Array.isArray(spCounts))spCounts={};
  spUndoStack=[]; spPadKey='sw_sentence_practice_pad_'+fingerprintOf(data,'data');
@@ -4609,6 +4613,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   save(db);
  }
  function grade(){
+  if(progressSource==='rangefree')return;
   const q=activeQuizList[currentIndex];if(!q)return;
   let res=null;
   if(currentMode==='write'){if($('text-answer').disabled)res=hintUsed?'fail':'pass';}
@@ -5048,6 +5053,7 @@ else{
   if(!data.length)return alert('연습할 문장이 없습니다.');
   saveProgress();stopAllAudio();
   const occ=new Map();
+  swPracticeOrigin=progressSource;
   spRows=data.map((q,i)=>{const base=JSON.stringify([q.ko,q.en]),n=occ.get(base)||0;occ.set(base,n+1);return {...q,key:JSON.stringify([base,n]),number:i+1};});
   spCounts=store.json(SP_COUNTS,'{}');if(!spCounts||typeof spCounts!=='object'||Array.isArray(spCounts))spCounts={};
   spUndoStack=[];spPadKey='sw_sentence_practice_pad_'+fingerprintOf(data,'data');
@@ -5457,7 +5463,7 @@ else{
   }
  }
  function progressKey(){return 'sw_rp_position_'+mode+'_'+fingerprintOf(spRows,'data');}
- function paint(){const q=rows[pos];el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=repeatSentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
+ function paint(){const q=rows[pos];el('rp-meta').dataset.source=q?String(q.source):'';el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=repeatSentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
  function select(m){stop();mode=m;panel.dataset.mode=m;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rp===m));original.forEach(e=>{if(e.id==='drill-mode-selector')return;e.style.display=m==='write'?'':'none';});panel.hidden=m==='write';if(m!=='write'){build();status('재생 준비');} }
  tabs.onclick=e=>{const m=e.target.dataset.rp;if(m)select(m);};
  async function playText(text, speed, token){const lang=el('quiz-language').value;const start=performance.now();if(cloudActive()){const g=cloudLang(lang),v=pickCloudVoice(lang),key=(v||g)+'|'+text; if(!cloudCache.has(key)){const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(cloudKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{text},voice:v?{languageCode:g,name:v}:{languageCode:g},audioConfig:{audioEncoding:'MP3',speakingRate:0.9}})});if(!r.ok)throw Error('Google TTS HTTP '+r.status);const d=await r.json();if(!d.audioContent)throw Error('음원 없음');cloudCache.set(key,'data:audio/mp3;base64,'+d.audioContent);}if(token!==run)return 0;const a=ensureAudio();activeAudio=a;a.src=cloudCache.get(key);a.playbackRate=speed;return await new Promise((resolve,reject)=>{let began=performance.now(),settled=false;const cleanup=()=>{settled=true;a.removeEventListener('ended',end);a.removeEventListener('error',err);a.removeEventListener('playing',begin);cancelPending=null;a.playbackRate=1;};const begin=()=>{began=performance.now();};const end=()=>{const dur=Number.isFinite(a.duration)?a.duration/speed:(performance.now()-began)/1000;cleanup();resolve(dur);};const err=()=>{if(settled)return;cleanup();reject(Error('음원 재생 실패'));};cancelPending=()=>{cleanup();resolve(0);};a.addEventListener('ended',end);a.addEventListener('error',err);a.addEventListener('playing',begin);a.play().catch(err);});}
@@ -5667,5 +5673,70 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  d.querySelectorAll('[data-kana]').forEach(b=>b.onclick=()=>{kana=b.dataset.kana;paint();});d.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{group=b.dataset.group;paint();});open.onclick=()=>{paint();if(!d.open)d.showModal();};d.querySelector('#kana-close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});d.addEventListener('close',()=>open.focus());
 })();
 </script>
+
+<style>
+.sw-bookmark-line,.sw-free-unit{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin-top:10px}
+.sw-bookmark-line{padding:8px 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--bg-color)}
+.sw-bookmark-line span{flex:1;min-width:100px}.sw-free-unit select,#sw-copy-kind{font:inherit;font-size:12px;padding:6px;border:1px solid var(--border-color);border-radius:6px;background:var(--card-bg);color:var(--text-color)}
+.sw-mark[hidden]{display:none!important}.sw-mark{background:transparent;color:var(--text-muted);padding:3px 5px;min-width:28px;border:1px solid transparent;border-radius:6px;font-size:17px;line-height:1.2}.sw-mark[aria-pressed=true]{color:#b7791f;background:#fff5d8;border-color:#edcf8a}.sw-mark:hover{border-color:var(--primary-color)}
+.sp-row .sp-num{display:flex;flex-direction:column;align-items:center;gap:3px}.sp-row .sp-num .sw-mark{font-size:15px;padding:3px}.sp-row.sw-marked{background:#fffaf0}.sw-group #drill-mode-selector,.sw-group #fav-toggle-btn,.sw-group #jump-row,.sw-group #inline-edit-toggle{display:none!important}.sw-group #free-step-compare .action-row button[onclick="goTyping()"]{display:none}
+.sw-group #korean-prompt{white-space:pre-wrap;max-height:40vh;overflow:auto;font-size:16px;line-height:1.75}.sw-group #free-answer{min-height:170px}.sw-copy-note{font-size:11px;color:var(--text-muted)}
+</style>
+<script>
+(()=>{
+ const BK='sw_manual_bookmark_v1_'; const lib=$('setup-card').querySelector('.sw-library');
+ const data=()=>parseDataText($('data-input').value.trim());
+ const key=()=>BK+(libActive||'fp_'+fingerprintOf(data(),'data'));
+ const offset=()=>libRange?libRange.from-1:0;
+ const signature=q=>JSON.stringify([q.ko,q.en]);
+ function mark(){const all=data(),m=libRead(STUDY_LANG,key(),null);if(!m||!all.length)return 0;if(all[m.n-1]&&signature(all[m.n-1])===m.sig)return m.n;const hits=all.map((q,i)=>signature(q)===m.sig?i+1:0).filter(Boolean);return hits.length===1?hits[0]:0;}
+ function markButton(btn,n,saved=mark()){const on=!!n&&saved===n;btn.hidden=!n;btn.setAttribute('aria-pressed',String(on));btn.title=on?'책갈피 해제':'여기까지 학습함';btn.setAttribute('aria-label',btn.title+(n?' · '+n+'번':''));btn.innerHTML=on?'🔖':'♧';if(!on)btn.innerHTML='<svg width="16" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg>';btn.onclick=()=>toggle(n);}
+ const line=document.createElement('div');line.className='sw-bookmark-line';line.innerHTML='<span id="sw-mark-info">🔖 북마크 없음</span><button type="button" id="sw-mark-next" class="btn-ghost btn-mini">다음부터 범위 설정</button><button type="button" id="sw-mark-clear" class="btn-ghost btn-mini">해제</button>';
+ lib.querySelector('.sw-lib-active').after(line);
+ const unit=document.createElement('div');unit.className='sw-free-unit';unit.innerHTML='<label for="sw-free-unit">직접작문 단위</label><select id="sw-free-unit"><option value="single">개별 문장</option><option value="group">선택 범위 전체</option></select><span class="sw-copy-note">전체 작문은 순서대로 출제</span>';
+ const track=lib.querySelector('.track-grid')||$('setup-card').querySelector('.track-grid');track.after(unit);
+ $('sw-free-unit').value=store.get('sw_free_unit')==='group'?'group':'single';$('sw-free-unit').onchange=()=>store.set('sw_free_unit',$('sw-free-unit').value);
+ const studyMark=document.createElement('button');studyMark.type='button';studyMark.id='sw-study-mark';studyMark.className='sw-mark';$('fav-toggle-btn').before(studyMark);
+ const rpMark=document.createElement('button');rpMark.type='button';rpMark.className='sw-mark';rpMark.id='sw-rp-mark';$('rp-meta').after(rpMark);
+ function studyNumber(){if(progressSource==='rangefree')return offset()+libSlice(data()).length;return progressSource==='data'&&Number.isInteger(progressOrder[currentIndex])?offset()+progressOrder[currentIndex]+1:0;}
+ function practiceNumber(i){return swPracticeOrigin==='data'&&spRows[i]?offset()+spRows[i].number:0;}
+ function repeatMark(){const n=Number($('rp-meta').dataset.source);markButton(rpMark,n?practiceNumber(n-1):0);}
+ function visibleIndices(){const target=Number($('sp-target').value),filter=$('sp-filter').value,query=$('sp-search').value.trim().toLowerCase();return spOrder.filter(i=>{const q=spRows[i],met=target>0&&spCount(i)>=target;return (filter==='all'||filter==='remaining'&&!met||filter==='done'&&met)&&(!query||(q.ko+' '+q.en).toLowerCase().includes(query));});}
+ function paintRows(){const saved=mark(),indices=visibleIndices(),rows=$('sp-list').querySelectorAll('.sp-row');rows.forEach((el,j)=>{const n=practiceNumber(indices[j]),num=el.querySelector('.sp-num');if(!n||!num)return;num.textContent=String(n);const b=document.createElement('button');b.type='button';b.className='sw-mark';markButton(b,n,saved);num.append(b);el.classList.toggle('sw-marked',saved===n);});}
+ function paintHome(){const n=mark(),all=data();$('sw-mark-info').textContent=n?'🔖 '+n+'번까지 학습 · '+all.length+'문장':'🔖 북마크 없음';$('sw-mark-next').disabled=!n||n>=all.length;$('sw-mark-clear').disabled=!n;if(n===all.length&&n)$('sw-mark-info').textContent+=' (마지막 문장)';}
+ function refresh(){paintHome();markButton(studyMark,studyNumber());if(!$('sentence-practice-card').hidden){paintRows();repeatMark();}}
+ function toggle(n){const q=data()[n-1];if(!q)return;try{if(mark()===n)localStorage.removeItem(importKey(STUDY_LANG,key()));else libSet(STUDY_LANG,key(),JSON.stringify({n,sig:signature(q)}));refresh();}catch(e){alert('북마크를 저장하지 못했습니다. 브라우저 저장 공간을 확인하세요.');}}
+ $('sw-mark-clear').onclick=()=>{try{localStorage.removeItem(importKey(STUDY_LANG,key()));refresh();}catch{alert('북마크 해제 실패');}};
+ $('sw-mark-next').onclick=()=>{const n=mark(),total=data().length;if(!n||n>=total)return;const span=libRange?libRange.to-libRange.from+1:total;$('lib-from').value=n+1;$('lib-to').value=Math.min(total,n+span);libRangeChanged();};
+ const oldLib=libRender;libRender=function(...a){const r=oldLib.apply(this,a);paintHome();return r;};
+ const oldSp=spRender;spRender=function(...a){const r=oldSp.apply(this,a);paintRows();return r;};
+ new MutationObserver(repeatMark).observe($('rp-meta'),{childList:true,attributes:true,attributeFilter:['data-source']});
+ const oldLoad=loadQuestion;loadQuestion=function(...a){const r=oldLoad.apply(this,a);markButton(studyMark,studyNumber());if(progressSource==='rangefree')studyMark.title='선택 범위 끝에 북마크 설정 / 해제';return r;};
+ async function copyClean(text){if(!text)return false;try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);return true;}}catch{}const t=document.createElement('textarea');t.value=text;t.style.cssText='position:fixed;left:-9999px;top:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();return ok;}
+ $('sw-copy-clean').onclick=async()=>{const selected=$('sw-copy-kind').value,kind=selected==='current'?$('sp-lang').value:selected;const rows=visibleIndices().map(i=>spRows[i]);const text=rows.map(q=>kind==='ko'?q.ko:kind==='en'?(q.enDisplay||q.en):(q.enDisplay||q.en)+'\n'+q.ko).join(kind==='both'?'\n\n':'\n');const ok=await copyClean(text);$('sw-copy-status').textContent=ok?rows.length+'개 복사됨':rows.length?'복사 실패':'복사할 문장 없음';};
+ // A range composition is a separate session, with its own autosaved draft.
+ let groupDraftKey='',groupSize=0,groupStart=0;
+ const groupClass=()=> $('study-card').classList.toggle('sw-group',progressSource==='rangefree');
+ const oldStart=startStudy;startStudy=function(source='data',track='drill'){
+  if(source!=='data'||track!=='free'||$('sw-free-unit').value!=='group')return oldStart.apply(this,arguments);
+  if(libBusy)return alert('학습자료를 불러오는 중입니다.');const all=data(),items=libSlice(all);if(!items.length)return alert('학습할 문장이 없습니다.');if(wrongRoom(items))return alert('학습 언어가 일치하지 않습니다.');
+  if(items.length>50&&!confirm(items.length+'개 항목을 한 번에 작문할까요? 학습 범위를 줄이는 것을 권장합니다.'))return;
+  rawDataset=all;groupSize=items.length;groupStart=offset()+1;
+  groupDraftKey='sw_rangefree_draft_v1_'+(libActive||fingerprintOf(all,'data'))+'_'+fingerprintOf(items,'data');
+  const q={ko:items.map(q=>q.ko).join('\n'),en:items.map(q=>q.en).join('\n'),enDisplay:items.map(q=>q.enDisplay||q.en).join('\n'),furigana:'',mission:''};
+  progressSource='rangefree';progressFingerprint='';progressLabelText='선택 범위 전체 작문';progressOrder=[0];activeQuizList=[q];currentIndex=0;currentMode='free';studyTrack='free';sessionStats={free:0,reuse:0,phrase:0};sessionLog=[];
+  groupClass();enterStudyUI();loadQuestion();groupClass();$('jump-row').style.display='none';$('progress-indicator').textContent='전체 작문 · '+groupStart+'~'+(groupStart+groupSize-1)+'번 ('+groupSize+'개)';
+  $('free-answer').value=store.get(groupDraftKey)||'';autoGrow($('free-answer'));updateCharCount();
+ };
+ $('free-answer').addEventListener('input',()=>{if(progressSource==='rangefree'&&groupDraftKey)try{store.set(groupDraftKey,$('free-answer').value);}catch{}});
+ const oldNext=goNextQuestion;goNextQuestion=function(...a){if(progressSource!=='rangefree')return oldNext.apply(this,a);const r=oldNext.apply(this,a);if(groupDraftKey)store.remove(groupDraftKey);$('complete-msg').textContent='선택 범위 전체 작문 완료 · '+groupSize+'개 항목';return r;};
+ const oldEnter=enterStudyUI;enterStudyUI=function(...a){groupClass();const r=oldEnter.apply(this,a);groupClass();return r;};
+ const oldSwitch=switchMode;switchMode=function(mode){if(progressSource==='rangefree')return;return oldSwitch.apply(this,arguments);};
+ const oldHome=goHome;goHome=function(...a){if(progressSource==='rangefree'&&$('study-card').style.display!=='none'){if(!confirm('홈으로 돌아갈까요? 작성 내용은 같은 범위 전체 작문에 저장됩니다.'))return;stopAllAudio();returnToSetup();return;}return oldHome.apply(this,a);};
+ const oldSetup=returnToSetup;returnToSetup=function(...a){const r=oldSetup.apply(this,a);$('study-card').classList.remove('sw-group');return r;};
+ paintHome();
+})();
+</script>
+
 </body>
 </html>
