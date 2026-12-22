@@ -5854,10 +5854,15 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 
 
 
+<style>
+#setup-card .sw-others button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+</style>
 <script>
-/* 메인 "계속 학습"에 반복연습(따라쓰기·반복듣기·쉐도잉)도 보여 준다 */
+/* 메인 "계속 학습": 문제풀기·직접작문·반복연습을 한 목록으로, 길게 누르면 삭제 */
 (()=>{
- const KEY='sw_rp_recent_v1',NAMES={write:'따라쓰기',listen:'반복듣기',shadow:'쉐도잉'};
+ const KEY='sw_rp_recent_v1',MAX=4;
+ const RP={write:'따라쓰기',listen:'반복듣기',shadow:'쉐도잉'};
+ const QUIZ={choice:'고르기',write:'타이핑',click:'순서맞추기',flash:'카드',free:'직접작문'};
  const card=$('sentence-practice-card'),panel=card&&card.querySelector('.rp-panel'),meta=$('rp-meta'),stat=$('rp-status');
  if(!card||!panel||!meta||!stat)return;
  const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
@@ -5886,7 +5891,27 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
   return r;
  };
 
- async function go(id,rec){
+ /* 문제풀기·직접작문 기록 */
+ function quizItems(){
+  const c=[];
+  for(const s of ['data','fav','phrase'])if(pendingProgress[s])c.push({src:s,p:pendingProgress[s]});
+  const cur=pendingProgress.data&&pendingProgress.data.fp,entries=[...(libBuiltins||[]),...libList()];
+  for(const p of readDataList()){
+   if(p.fp===cur)continue;
+   const e=entries.find(x=>{const m=libMeta(x.id);return m.fp===p.fp||m.rangeFp===p.fp;});
+   if(e&&e.id!==libActive&&!c.some(t=>t.entry&&t.entry.id===e.id))c.push({src:'data',p,entry:e});
+  }
+  return c;
+ }
+ const quizName=t=>t.src==='fav'?'즐겨찾기':t.src==='phrase'?'핵심표현':(t.entry?t.entry.title:(filenameFor(t.p.fp)||t.p.label||'문장 데이터'));
+ async function goQuiz(t){
+  if(t.entry){
+   if(!(await libSelect(t.entry.id)))return;
+   if(!pendingProgress.data)return alert('이어서 할 기록을 찾지 못했습니다. 학습 범위를 확인해 주세요.');
+  }
+  resumeStudy(t.src);
+ }
+ async function goRepeat(id,rec){
   if(libBusy)return alert('학습자료를 불러오는 중입니다.');
   if(id&&id!==libActive&&!(await libSelect(id)))return;
   openSentencePractice();
@@ -5894,24 +5919,44 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
   setTimeout(()=>{const b=document.querySelector('.rp-tabs [data-rp="'+rec.mode+'"]');if(b)b.click();},0);
  }
 
+ function make(it){
+  const b=document.createElement('button');b.type='button';b.className='btn-ghost';
+  b.textContent='▶ '+it.text;b.title='길게 누르면 목록에서 삭제';
+  let timer=null,held=false;
+  const cancel=()=>{clearTimeout(timer);timer=null;};
+  b.addEventListener('pointerdown',e=>{
+   if(e.button)return;held=false;cancel();
+   timer=setTimeout(()=>{
+    timer=null;held=true;
+    if(confirm(it.msg)){it.del();renderResumeBox();}
+    setTimeout(()=>{held=false;},400);
+   },600);
+  });
+  for(const ev of ['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,cancel);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  b.onclick=()=>{if(held){held=false;return;}it.run();};
+  return b;
+ }
+
  function draw(){
   try{
    const box=document.querySelector('#setup-card .sw-others');if(!box)return;
-   box.querySelectorAll('.sw-rp-recent').forEach(b=>b.remove());
-   const items=Object.entries(load()).filter(([id,r])=>r&&NAMES[r.mode]&&(!id||libEntry(id)))
-    .sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,2);
-   if(!items.length)return;
-   let newest=0;
-   for(const p of [...readDataList(),pendingProgress.fav,pendingProgress.phrase])if(p)newest=Math.max(newest,p.at||0);
-   const make=([id,r])=>{
-    const b=document.createElement('button');b.type='button';b.className='btn-ghost sw-rp-recent';
+   const items=[];
+   for(const t of quizItems()){
+    const p=t.p,mode=QUIZ[p.mode]||(p.track==='free'?'직접작문':'문제풀기');
+    items.push({at:p.at||0,text:mode+' '+p.index+'/'+p.total+' · '+quizName(t),run:()=>goQuiz(t),
+     del:()=>clearProgress(t.src,p.fp),msg:'이 진행 기록을 지울까요?\n다음에는 처음부터 시작합니다.'});
+   }
+   for(const [id,r] of Object.entries(load())){
+    if(!r||!RP[r.mode]||(id&&!libEntry(id)))continue;
     const e=id?libEntry(id):null;
-    b.textContent='▶ '+NAMES[r.mode]+(r.pos?' '+r.pos+'/'+r.total:'')+' · '+(e?e.title:r.title||'문장 데이터');
-    b.onclick=()=>go(id,r);return b;
-   };
-   box.prepend(...items.filter(x=>(x[1].at||0)>newest).map(make));
-   box.append(...items.filter(x=>(x[1].at||0)<=newest).map(make));
-   const sub=$('sw-continue-sub');if(sub)sub.style.display='none';
+    items.push({at:r.at||0,text:RP[r.mode]+(r.pos?' '+r.pos+'/'+r.total:'')+' · '+(e?e.title:r.title||'문장 데이터'),run:()=>goRepeat(id,r),
+     del:()=>{const db=load();delete db[id];save(db);last='';},msg:'이 반복연습 기록을 목록에서 지울까요?'});
+   }
+   items.sort((a,b)=>b.at-a.at);
+   box.replaceChildren(...items.slice(0,MAX).map(make));
+   const sub=$('sw-continue-sub');
+   if(sub){sub.textContent=items.length?'':'이어서 할 학습이 없습니다';sub.style.display=items.length?'none':'block';}
   }catch(e){}
  }
  const o1=renderResumeBox;renderResumeBox=function(...a){const r=o1.apply(this,a);draw();return r;};
@@ -5920,7 +5965,6 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  draw();
 })();
 </script>
-
     
 </body>
 </html>
