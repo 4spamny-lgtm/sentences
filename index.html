@@ -4908,7 +4908,8 @@ else{
   $('sw-choice-dir').textContent='🔁 '+(d==='f2k'?STUDY_LABEL+' → 한국어':'한국어 → '+STUDY_LABEL);
   /* 오답 보기: 같은 자료에서, 길이가 비슷한 것 중 3개 */
   const seenEn=new Set([norm(q.en)]),seenKo=new Set([q.ko]),pool=[];
-  for(const x of [...activeQuizList,...rawDataset]){
+  const reviewPool=progressSource==='review'?Object.values(store.json(KEY,'{}')||{}).filter(x=>x&&x.ko&&x.en).map(x=>({...x,enDisplay:x.d||'',furigana:x.f||''})):[];
+  for(const x of [...activeQuizList,...rawDataset,...reviewPool]){
    if(!x||!x.ko||!x.en)continue;const k=norm(x.en);
    if(seenEn.has(k)||seenKo.has(x.ko))continue;
    seenEn.add(k);seenKo.add(x.ko);pool.push(x);
@@ -5237,11 +5238,11 @@ else{
  const nextLabel=nx.textContent;
  let active=false,revealed=false,announced=false,wrong=0,hint=0,gaveUp=false,at=-1,tally={good:0,hard:0,again:0};
  const inReview=()=>active&&progressSource==='review';
- const method=()=>{const m=store.get(METHOD_KEY);return ['speak','click','write'].includes(m)?m:(STUDY_LANG==='en'?'speak':STUDY_LANG==='es'?'write':'click');};
+ const method=()=>{const m=store.get(METHOD_KEY);return ['speak','choice','click','write'].includes(m)?m:(STUDY_LANG==='en'?'speak':STUDY_LANG==='es'?'write':'click');};
 
  /* ---------- 화면 요소 ---------- */
  const bar=document.createElement('div');bar.className='mode-selector';bar.id='rv-method';
- [['speak','🗣 말하기'],['click','🧩 순서 맞추기'],['write','⌨️ 타이핑']].forEach(([m,t])=>{
+ [['speak','🗣 말하기'],['choice','🔘 고르기'],['click','🧩 순서 맞추기'],['write','⌨️ 타이핑']].forEach(([m,t])=>{
   const b=document.createElement('div');b.className='mode-btn';b.dataset.m=m;b.textContent=t;b.onclick=()=>setMethod(m);bar.append(b);
  });
  study.insertBefore(bar,study.firstChild);
@@ -5337,7 +5338,8 @@ else{
   const q=activeQuizList[currentIndex];
   if(!q||!inReview()||nx.style.display!=='none')return;
   gaveUp=true;announced=true;
-  const box=$('hint-display');box.innerHTML='정답: '+sentenceHtml(q);box.style.display='block';
+  if(currentMode==='choice'){$('sw-choice-grid').querySelectorAll('button').forEach(b=>{b.disabled=true;if(b.dataset.ok)b.classList.add('right');});$('korean-prompt').classList.remove('sw-listen-hide');}
+  const box=$('hint-display');box.innerHTML='정답: '+(currentMode==='choice'?escapeHtml(q.ko)+' — ':'')+sentenceHtml(q);box.style.display='block';
   $('text-answer').disabled=true;
   const msg=$('status-msg');msg.innerText='정답을 확인했습니다. 복습 결과를 직접 선택하세요.';msg.style.color='var(--text-muted)';
   playCurrentAudio();
@@ -5772,7 +5774,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 (()=>{
  const KEY='sw_review_v1',DAY=86400000,card=$('study-card'),next=$('next-btn');
  const eligible=()=>progressSource!=='review'&&progressSource!=='rangefree';
- const drill=()=>eligible()?['flash','write','click','choice'].includes(currentMode):progressSource==='review'&&['write','click'].includes(currentMode);
+ const drill=()=>eligible()?['flash','write','click','choice'].includes(currentMode):progressSource==='review'&&['write','click','choice'].includes(currentMode);
  function record(q,g){
   if(g==='good')return; // 잘 아는 문장은 새로 등록하지 않고 기존 복습 일정도 보존
   const k=norm(q.en);if(!k)return;
