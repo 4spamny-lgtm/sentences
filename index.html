@@ -4633,7 +4633,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   box.classList.toggle('muted',!due);$('rv-start').disabled=!due;
   if(due){$('rv-title').textContent='🔁 복습할 문장 '+due+'개';$('rv-desc').textContent='한 번에 최대 '+MAX+'개씩 나옵니다 · 익히는 중인 문장 '+all.length+'개';}
   else if(all.length){const next=Math.min(...all.map(r=>r.due)),n=Math.max(1,Math.ceil((next-today())/DAY));$('rv-title').textContent='🔁 지금 복습할 문장이 없습니다';$('rv-desc').textContent='다음 복습: '+(n===1?'내일':n+'일 뒤')+' · 익히는 중인 문장 '+all.length+'개';}
-  else{$('rv-title').textContent='🔁 복습';$('rv-desc').textContent='문장 훈련에서 푼 문장이 자동으로 여기에 쌓입니다.';}
+  else{$('rv-title').textContent='🔁 복습';$('rv-desc').textContent='자기평가에서 애매 또는 다시를 선택한 문장이 여기에 쌓입니다.';}
  }
  function startReview(){
   if(libBusy)return alert('학습자료를 불러오는 중입니다.');
@@ -4658,7 +4658,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const oldPick=attemptSelectWord;
  attemptSelectWord=function(word,id){const r=oldPick.apply(this,arguments);const c=$(id);if(c&&c.classList.contains('wrong-click'))wrongClicks++;return r;};
  const oldNext=goNextQuestion;
- goNextQuestion=function(...a){try{grade();}catch(e){}return oldNext.apply(this,a);};
+ goNextQuestion=function(...a){return oldNext.apply(this,a);};
  const oldSwitch=switchMode;
  switchMode=function(mode){if(progressSource==='review'&&mode!=='free')store.set(MODE_KEY,mode);return oldSwitch.apply(this,arguments);};
  const oldSetup=returnToSetup;
@@ -4935,10 +4935,7 @@ else{
   else{st.wrong=true;b.classList.add('wrong');msg.innerText='❌ 정답은 초록색 보기입니다.';msg.style.color='var(--fail-color)';}
   stopAllAudio();playCurrentAudio();showMissionBox();
   $('next-btn').style.display='inline-flex';
-  if(ok&&!st.false){   /* 한 번에 맞히면 자동으로 다음 문제 */
-   const at=currentIndex;
-   timer=setTimeout(()=>{if(currentMode==='choice'&&currentIndex===at&&st&&st.done&&$('study-card').style.display!=='none')goNextQuestion();},1100);
-  }
+
  }
 
  const oldUI=syncModeUI;
@@ -4948,7 +4945,7 @@ else{
  const oldNext=goNextQuestion;
  goNextQuestion=function(...a){
   clearTimeout(timer);
-  try{if(currentMode==='choice'&&st&&st.done){const q=activeQuizList[currentIndex];if(q)apply(q,st.wrong?'fail':'pass');}}catch(e){}
+  /* 복습 등록은 자기평가에서만 처리 */
   return oldNext.apply(this,a);
  };
  /* 뜻 고르기로 하던 학습은 이어서 할 때도 뜻 고르기로 */
@@ -5097,7 +5094,7 @@ else{
  /* 보기를 고르면 가려 둔 문제를 보여 준다 */
  grid.addEventListener('click',()=>{if(answered())prompt.classList.remove('sw-listen-hide');});
  /* "다음 문제" 버튼을 직접 누르면 넘어간다 */
- document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next-btn'))hold=false;},true);
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next-btn, .sw-self-grade button'))hold=false;},true);
  const oldNext=goNextQuestion;
  goNextQuestion=function(...a){if(hold&&currentMode==='choice')return;return oldNext.apply(this,a);};
  const oldUI=syncModeUI;
@@ -5143,7 +5140,7 @@ else{
  /* 보기를 고르면 가려 둔 문제를 보여 준다 */
  grid.addEventListener('click',()=>{if(answered())prompt.classList.remove('sw-listen-hide');});
  /* "다음 문제" 버튼을 직접 누르면 넘어간다 */
- document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next-btn'))hold=false;},true);
+ document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next-btn, .sw-self-grade button'))hold=false;},true);
  const oldNext=goNextQuestion;
  goNextQuestion=function(...a){if(hold&&currentMode==='choice')return;return oldNext.apply(this,a);};
  const oldUI=syncModeUI;
@@ -5342,7 +5339,7 @@ else{
   gaveUp=true;announced=true;
   const box=$('hint-display');box.innerHTML='정답: '+sentenceHtml(q);box.style.display='block';
   $('text-answer').disabled=true;
-  const msg=$('status-msg');msg.innerText='정답을 확인했습니다 · 판정: '+LABEL.again;msg.style.color='var(--text-muted)';
+  const msg=$('status-msg');msg.innerText='정답을 확인했습니다. 복습 결과를 직접 선택하세요.';msg.style.color='var(--text-muted)';
   playCurrentAudio();
   nx.textContent='다음 문제 ➡️';nx.style.display='inline-flex';giveBtn.style.display='none';
  }
@@ -5352,7 +5349,7 @@ else{
   if(!inReview()||currentMode==='speak'||nx.style.display==='none')return;
   giveBtn.style.display='none';
   if(announced)return;announced=true;
-  $('status-msg').innerText+=' · 판정: '+LABEL[autoGrade()];
+  $('status-msg').innerText+=' · 복습 결과를 직접 선택하세요.';
  }).observe(nx,{attributes:true,attributeFilter:['style']});
 
  function setMethod(m){
@@ -5415,12 +5412,9 @@ else{
  goNextQuestion=function(...a){
   if(inReview()){
    if(currentMode==='speak'||nx.style.display==='none')return;   /* 말하기는 채점 버튼으로만 넘어간다 */
-   return finishCard(autoGrade());
+   const g=a[0];if(!['good','hard','again'].includes(g))return;return finishCard(g);
   }
-  const q=activeQuizList[currentIndex],k=q?norm(q.en):'',before=k?load()[k]:undefined;
-  const r=oldNext.apply(this,a);
-  if(k)try{settle(k,before);}catch(e){}
-  return r;
+  return oldNext.apply(this,a);
  };
 })();
 </script>
@@ -5768,8 +5762,8 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 .sw-self-grade{display:none;gap:6px;flex-wrap:wrap;align-items:center}
 .sw-self-grade button{padding:7px 12px;min-height:38px;font-size:13px;flex:1 1 auto;white-space:nowrap}
 .sw-self-grade .sw-self-label{flex:1 0 100%;font-size:12px;color:var(--text-muted)}
-#study-card.sw-self-flash #next-btn{display:none!important}
-#study-card.sw-self-flash #next-btn[style*="inline-flex"] + .sw-self-grade{display:flex;flex:1 1 100%}
+#study-card.sw-self-drill #next-btn{display:none!important}
+#study-card.sw-self-drill #next-btn[style*="inline-flex"] + .sw-self-grade{display:flex;flex:1 1 100%}
 #study-card.sw-self-free .sw-self-original{display:none!important}
 #study-card.sw-self-free .sw-self-grade.sw-self-free-grade{display:flex;flex:1 1 100%}
 </style>
@@ -5778,6 +5772,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 (()=>{
  const KEY='sw_review_v1',DAY=86400000,card=$('study-card'),next=$('next-btn');
  const eligible=()=>progressSource!=='review'&&progressSource!=='rangefree';
+ const drill=()=>eligible()?['flash','write','click','choice'].includes(currentMode):progressSource==='review'&&['write','click'].includes(currentMode);
  function record(q,g){
   if(g==='good')return; // 잘 아는 문장은 새로 등록하지 않고 기존 복습 일정도 보존
   const k=norm(q.en);if(!k)return;
@@ -5794,8 +5789,9 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
   for(const [g,title,tip] of [['good','⭕ 완벽','새 복습 등록 안 함'],['hard','△ 애매','내일 복습'],['again','❌ 다시','즉시 복습']]){
    const b=document.createElement('button');b.type='button';b.className='rv-'+g;b.textContent=title;b.title=tip;
    b.onclick=()=>{
-    if(!eligible()||currentMode!==(free?'free':'flash'))return;
+    if(free?(!eligible()||currentMode!=='free'):(!drill()||next.style.display==='none'))return;
     const q=activeQuizList[currentIndex];if(!q)return;
+    if(progressSource==='review'){goNextQuestion(g);return;}
     try{record(q,g);}catch(e){alert('복습 기록을 저장하지 못했습니다.');return;}
     goNextQuestion();
    };group.append(b);
@@ -5805,9 +5801,11 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  for(const id of ['free-step-compare','free-step-typing']){
   const b=$(id).querySelector('button[onclick="goNextQuestion()"]');if(b){b.classList.add('sw-self-original');b.after(controls(true));}
  }
- function refresh(){card.classList.toggle('sw-self-flash',eligible()&&currentMode==='flash');card.classList.toggle('sw-self-free',eligible()&&currentMode==='free');}
+ function refresh(){card.classList.toggle('sw-self-drill',drill());card.classList.toggle('sw-self-free',eligible()&&currentMode==='free');}
  const old=syncModeUI;syncModeUI=function(...a){const r=old.apply(this,a);refresh();return r;};
- refresh();
+ const refreshGradeTitles=()=>{const reviewing=progressSource==='review';card.querySelectorAll('.sw-self-grade .rv-good').forEach(b=>b.title=reviewing?'다음 복습 주기로 이동':'새 복습 등록 안 함');};
+ const prevRefresh=syncModeUI;syncModeUI=function(...a){const r=prevRefresh.apply(this,a);refreshGradeTitles();return r;};
+ refresh();refreshGradeTitles();
 })();
 </script>
 
