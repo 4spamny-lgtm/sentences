@@ -5851,6 +5851,76 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  document.addEventListener('visibilitychange',sync);
 })();
 </script>
+
+
+
+<script>
+/* 메인 "계속 학습"에 반복연습(따라쓰기·반복듣기·쉐도잉)도 보여 준다 */
+(()=>{
+ const KEY='sw_rp_recent_v1',NAMES={write:'따라쓰기',listen:'반복듣기',shadow:'쉐도잉'};
+ const card=$('sentence-practice-card'),panel=card&&card.querySelector('.rp-panel'),meta=$('rp-meta'),stat=$('rp-status');
+ if(!card||!panel||!meta||!stat)return;
+ const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
+ const save=d=>store.set(KEY,JSON.stringify(d));
+ const title=()=>currentCsvName||'문장 데이터';
+ let last='';
+
+ /* 반복듣기·쉐도잉: 지금 몇 번째 문장인지 기록. 끝까지 마치면 목록에서 뺀다 */
+ function note(){
+  if(card.hidden||panel.hidden||swPracticeOrigin!=='data')return;
+  const mode=panel.dataset.mode;if(mode!=='listen'&&mode!=='shadow')return;
+  const id=libActive||'';
+  if(stat.dataset.state==='complete'){if(last==='done')return;last='done';const db=load();delete db[id];save(db);return;}
+  const m=meta.textContent.match(/문장 (\d+) \/ (\d+)/);if(!m||m[2]==='0')return;
+  const sig=[id,mode,m[1],m[2]].join('|');if(sig===last)return;last=sig;
+  const db=load();db[id]={mode,pos:Number(m[1]),total:Number(m[2]),at:Date.now(),title:title()};save(db);
+ }
+ new MutationObserver(note).observe(meta,{childList:true,characterData:true,subtree:true});
+ new MutationObserver(note).observe(stat,{attributes:true,attributeFilter:['data-state']});
+
+ /* 따라쓰기: Pass를 누르면 기록 */
+ const oldPass=spPass;
+ spPass=function(...a){
+  const r=oldPass.apply(this,a);
+  try{if(swPracticeOrigin==='data'){const db=load();db[libActive||'']={mode:'write',at:Date.now(),title:title()};save(db);last='';}}catch(e){}
+  return r;
+ };
+
+ async function go(id,rec){
+  if(libBusy)return alert('학습자료를 불러오는 중입니다.');
+  if(id&&id!==libActive&&!(await libSelect(id)))return;
+  openSentencePractice();
+  if(card.hidden||rec.mode==='write')return;
+  setTimeout(()=>{const b=document.querySelector('.rp-tabs [data-rp="'+rec.mode+'"]');if(b)b.click();},0);
+ }
+
+ function draw(){
+  try{
+   const box=document.querySelector('#setup-card .sw-others');if(!box)return;
+   box.querySelectorAll('.sw-rp-recent').forEach(b=>b.remove());
+   const items=Object.entries(load()).filter(([id,r])=>r&&NAMES[r.mode]&&(!id||libEntry(id)))
+    .sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,2);
+   if(!items.length)return;
+   let newest=0;
+   for(const p of [...readDataList(),pendingProgress.fav,pendingProgress.phrase])if(p)newest=Math.max(newest,p.at||0);
+   const make=([id,r])=>{
+    const b=document.createElement('button');b.type='button';b.className='btn-ghost sw-rp-recent';
+    const e=id?libEntry(id):null;
+    b.textContent='▶ '+NAMES[r.mode]+(r.pos?' '+r.pos+'/'+r.total:'')+' · '+(e?e.title:r.title||'문장 데이터');
+    b.onclick=()=>go(id,r);return b;
+   };
+   box.prepend(...items.filter(x=>(x[1].at||0)>newest).map(make));
+   box.append(...items.filter(x=>(x[1].at||0)<=newest).map(make));
+   const sub=$('sw-continue-sub');if(sub)sub.style.display='none';
+  }catch(e){}
+ }
+ const o1=renderResumeBox;renderResumeBox=function(...a){const r=o1.apply(this,a);draw();return r;};
+ const o2=libRender;libRender=function(...a){const r=o2.apply(this,a);draw();return r;};
+ const o3=returnToSetup;returnToSetup=function(...a){const r=o3.apply(this,a);draw();return r;};
+ draw();
+})();
+</script>
+
     
 </body>
 </html>
