@@ -4587,7 +4587,7 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
  const save=d=>store.set(KEY,JSON.stringify(d));
  const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
- let flagKey='',hintUsed=false,wrongClicks=0;
+ let flagKey='',hintCount=0,wrongClicks=0;
 
  function apply(q,res){
   const k=norm(q.en);if(!k)return;
@@ -4615,10 +4615,9 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
   if(progressSource==='rangefree')return;
   const q=activeQuizList[currentIndex];if(!q)return;
   let res=null;
-  if(currentMode==='write'){if($('text-answer').disabled)res=hintUsed?'fail':'pass';}
+  if(currentMode==='write'){if($('text-answer').disabled&&hintCount>=2)res='fail';}
   else if(currentMode==='click'){const n=document.querySelectorAll('#user-assembled-zone .word-card').length;if(originalWords.length&&n===originalWords.length)res=wrongClicks>=2?'fail':'pass';}
-  else if(currentMode==='flash'){res='seen';}
-  else{const last=sessionLog[sessionLog.length-1];if(last&&last.en===q.en)res=last.score>=75?'pass':'seen';}
+  else if(currentMode==='flash'||currentMode==='free'){return;} // 자기평가 버튼에서만 기록
   if(res)apply(q,res);
  }
 
@@ -4653,9 +4652,9 @@ libInit().catch(()=>{$('lib-status').textContent='저장소를 사용할 수 없
  $('rv-start').addEventListener('click',startReview);
 
  const oldLoad=loadQuestion;
- loadQuestion=function(...a){const q=activeQuizList[currentIndex],k=q?currentIndex+'|'+q.en:'';if(k!==flagKey){flagKey=k;hintUsed=false;wrongClicks=0;}return oldLoad.apply(this,a);};
+ loadQuestion=function(...a){const q=activeQuizList[currentIndex];flagKey=q?currentIndex+'|'+q.en:'';hintCount=0;wrongClicks=0;return oldLoad.apply(this,a);};
  const oldHint=showFirstLetterHint;
- showFirstLetterHint=function(...a){hintUsed=true;return oldHint.apply(this,a);};
+ showFirstLetterHint=function(...a){const opening=$('hint-display').style.display!=='block';const r=oldHint.apply(this,a);if(opening&&$('hint-display').style.display==='block')hintCount++;return r;};
  const oldPick=attemptSelectWord;
  attemptSelectWord=function(word,id){const r=oldPick.apply(this,arguments);const c=$(id);if(c&&c.classList.contains('wrong-click'))wrongClicks++;return r;};
  const oldNext=goNextQuestion;
@@ -5239,7 +5238,7 @@ else{
  const save=d=>store.set(KEY,JSON.stringify(d));
  const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime();};
  const nextLabel=nx.textContent;
- let active=false,revealed=false,announced=false,wrong=0,hint=false,gaveUp=false,at=-1,tally={good:0,hard:0,again:0};
+ let active=false,revealed=false,announced=false,wrong=0,hint=0,gaveUp=false,at=-1,tally={good:0,hard:0,again:0};
  const inReview=()=>active&&progressSource==='review';
  const method=()=>{const m=store.get(METHOD_KEY);return ['speak','click','write'].includes(m)?m:(STUDY_LANG==='en'?'speak':STUDY_LANG==='es'?'write':'click');};
 
@@ -5295,7 +5294,7 @@ else{
   save(db);
  }
  function autoGrade(){
-  if(gaveUp||hint||wrong>=2)return 'again';
+  if(gaveUp||hint>=2||wrong>=2)return 'again';
   return wrong===1?'hard':'good';
  }
  function finishCard(g){
@@ -5381,7 +5380,7 @@ else{
  const oldLoad=loadQuestion;
  loadQuestion=function(...a){
   if(inReview()){
-   if(currentIndex!==at){at=currentIndex;wrong=0;hint=false;gaveUp=false;}
+   if(currentIndex!==at){at=currentIndex;wrong=0;hint=0;gaveUp=false;}
    revealed=false;announced=gaveUp;nx.textContent=nextLabel;
   }
   return oldLoad.apply(this,a);
@@ -5389,7 +5388,7 @@ else{
  const oldUI=syncModeUI;
  syncModeUI=function(...a){const r=oldUI.apply(this,a);ui();return r;};
  const oldHint=showFirstLetterHint;
- showFirstLetterHint=function(...a){if(inReview())hint=true;return oldHint.apply(this,a);};
+ showFirstLetterHint=function(...a){const opening=$('hint-display').style.display!=='block';const r=oldHint.apply(this,a);if(inReview()&&opening&&$('hint-display').style.display==='block')hint++;return r;};
  const oldPick=attemptSelectWord;
  attemptSelectWord=function(word,id){
   const count=()=>document.querySelectorAll('#user-assembled-zone .word-card').length;
@@ -5761,6 +5760,54 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  const oldHome=goHome;goHome=function(...a){if(progressSource==='rangefree'&&$('study-card').style.display!=='none'){if(!confirm('홈으로 돌아갈까요? 작성 내용은 같은 범위 전체 작문에 저장됩니다.'))return;stopAllAudio();returnToSetup();return;}return oldHome.apply(this,a);};
  const oldSetup=returnToSetup;returnToSetup=function(...a){const r=oldSetup.apply(this,a);$('study-card').classList.remove('sw-group');return r;};
  paintHome();paintRange();
+})();
+</script>
+
+
+<style>
+.sw-self-grade{display:none;gap:6px;flex-wrap:wrap;align-items:center}
+.sw-self-grade button{padding:7px 12px;min-height:38px;font-size:13px;flex:1 1 auto;white-space:nowrap}
+.sw-self-grade .sw-self-label{flex:1 0 100%;font-size:12px;color:var(--text-muted)}
+#study-card.sw-self-flash #next-btn{display:none!important}
+#study-card.sw-self-flash #next-btn[style*="inline-flex"] + .sw-self-grade{display:flex;flex:1 1 100%}
+#study-card.sw-self-free .sw-self-original{display:none!important}
+#study-card.sw-self-free .sw-self-grade.sw-self-free-grade{display:flex;flex:1 1 100%}
+</style>
+<script>
+/* 직접작문·플래시카드: 자기평가로 복습 대상 선택. 범위 전체 작문은 별도 세션 유지. */
+(()=>{
+ const KEY='sw_review_v1',DAY=86400000,card=$('study-card'),next=$('next-btn');
+ const eligible=()=>progressSource!=='review'&&progressSource!=='rangefree';
+ function record(q,g){
+  if(g==='good')return; // 잘 아는 문장은 새로 등록하지 않고 기존 복습 일정도 보존
+  const k=norm(q.en);if(!k)return;
+  const d=store.json(KEY,'{}'),db=d&&typeof d==='object'&&!Array.isArray(d)?d:{};
+  const now=Date.now(),t=new Date();t.setHours(0,0,0,0);
+  let r=db[k];if(!r||r.g)r={s:0};
+  if(g==='again'){r.s=0;r.due=now;}else{r.s=Number.isFinite(r.s)?r.s:0;r.due=t.getTime()+DAY;}
+  r.ko=q.ko;r.en=q.en;r.d=q.enDisplay||'';r.f=q.furigana||r.f||'';r.m=q.mission||r.m||'';r.last=now;db[k]=r;
+  store.set(KEY,JSON.stringify(db));
+ }
+ function controls(free){
+  const group=document.createElement('div');group.className='sw-self-grade'+(free?' sw-self-free-grade':'');
+  const label=document.createElement('span');label.className='sw-self-label';label.textContent='복습 여부를 평가하고 다음 문제로 이동';group.append(label);
+  for(const [g,title,tip] of [['good','⭕ 완벽','새 복습 등록 안 함'],['hard','△ 애매','내일 복습'],['again','❌ 다시','즉시 복습']]){
+   const b=document.createElement('button');b.type='button';b.className='rv-'+g;b.textContent=title;b.title=tip;
+   b.onclick=()=>{
+    if(!eligible()||currentMode!==(free?'free':'flash'))return;
+    const q=activeQuizList[currentIndex];if(!q)return;
+    try{record(q,g);}catch(e){alert('복습 기록을 저장하지 못했습니다.');return;}
+    goNextQuestion();
+   };group.append(b);
+  }return group;
+ }
+ next.after(controls(false));
+ for(const id of ['free-step-compare','free-step-typing']){
+  const b=$(id).querySelector('button[onclick="goNextQuestion()"]');if(b){b.classList.add('sw-self-original');b.after(controls(true));}
+ }
+ function refresh(){card.classList.toggle('sw-self-flash',eligible()&&currentMode==='flash');card.classList.toggle('sw-self-free',eligible()&&currentMode==='free');}
+ const old=syncModeUI;syncModeUI=function(...a){const r=old.apply(this,a);refresh();return r;};
+ refresh();
 })();
 </script>
 
