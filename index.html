@@ -5531,20 +5531,20 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 #sentence-practice-card > .sp-head {display:none!important}
 #sentence-practice-card .rp-top-options #rp-wait-options {display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 #sentence-practice-card .rp-top-options #rp-wait-options[hidden]{display:none!important}
-.rp-panel[data-mode="shadow"] .rp-main {align-items:center;gap:15px}
-.rp-panel[data-mode="shadow"] #rp-meta {display:inline-block;background:#fff;border:1px solid #e9edf2;border-radius:7px;padding:4px 10px;margin:0;color:#8793a1;font-size:12px;font-weight:400;line-height:1.5;font-variant-numeric:tabular-nums}
-.rp-panel[data-mode="shadow"] #rp-text {width:100%;font-size:clamp(28px,5.5vw,42px);font-weight:750;line-height:1.35;letter-spacing:-.025em}
-.rp-panel[data-mode="shadow"] #rp-ko {width:100%;font-size:clamp(16px,2.5vw,20px);line-height:1.55;color:#718096;overflow-wrap:anywhere}
-.rp-panel[data-mode="shadow"] #rp-ko:empty {display:none}
-.rp-panel[data-mode="shadow"] #rp-status {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:600;line-height:1.4;min-height:26px;padding:4px 10px;border-radius:999px;background:#e8edf3;color:#64748b}
-.rp-panel[data-mode="shadow"] #rp-status::before {content:'▷';font-size:14px;line-height:1;width:15px;text-align:center}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="playing"] {background:#e5f0fc;color:#376ba4}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="playing"]::before {content:'';height:15px;background:linear-gradient(currentColor,currentColor) left center/3px 7px no-repeat,linear-gradient(currentColor,currentColor) center/3px 15px no-repeat,linear-gradient(currentColor,currentColor) right center/3px 10px no-repeat;animation:rp-wave .65s ease-in-out infinite alternate}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="speaking"] {background:#e5f5ed;color:#26734d}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="speaking"]::before {content:'◉'}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="paused"]::before {content:'Ⅱ'}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="stopped"]::before {content:'■'}
-.rp-panel[data-mode="shadow"] #rp-status[data-state="complete"]::before {content:'✓'}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) .rp-main {align-items:center;gap:15px}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-meta {display:inline-block;background:#fff;border:1px solid #e9edf2;border-radius:7px;padding:4px 10px;margin:0;color:#8793a1;font-size:12px;font-weight:400;line-height:1.5;font-variant-numeric:tabular-nums}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-text {width:100%;font-size:clamp(28px,5.5vw,42px);font-weight:750;line-height:1.35;letter-spacing:-.025em}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-ko {width:100%;font-size:clamp(16px,2.5vw,20px);line-height:1.55;color:#718096;overflow-wrap:anywhere}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-ko:empty {display:none}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:12px;font-weight:600;line-height:1.4;min-height:26px;padding:4px 10px;border-radius:999px;background:#e8edf3;color:#64748b}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status::before {content:'▷';font-size:14px;line-height:1;width:15px;text-align:center}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="playing"] {background:#e5f0fc;color:#376ba4}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="playing"]::before {content:'';height:15px;background:linear-gradient(currentColor,currentColor) left center/3px 7px no-repeat,linear-gradient(currentColor,currentColor) center/3px 15px no-repeat,linear-gradient(currentColor,currentColor) right center/3px 10px no-repeat;animation:rp-wave .65s ease-in-out infinite alternate}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="speaking"] {background:#e5f5ed;color:#26734d}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="speaking"]::before {content:'◉'}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="paused"]::before {content:'Ⅱ'}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="stopped"]::before {content:'■'}
+.rp-panel:is([data-mode="shadow"],[data-mode="listen"]) #rp-status[data-state="complete"]::before {content:'✓'}
 @keyframes rp-wave {from{transform:scaleY(.5)}to{transform:scaleY(1)}}
 @media(prefers-reduced-motion:reduce){#rp-status::before{animation:none!important}}
 </style>
@@ -5640,6 +5640,31 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  for(const name of ['pointercancel','lostpointercapture'])canvas.addEventListener(name,e=>{if(e.pointerId===pointer)finish();});
  if(window.ResizeObserver)new ResizeObserver(resize).observe(area);else window.addEventListener('resize',resize);
  window.addEventListener('pagehide',finish);setMode(store.get('sw_ink_mode')==='hand'?'hand':'keyboard');
+})();
+</script>
+<style>
+#sentence-practice-card .rp-panel .rp-main{gap:0;padding:24px 20px;min-height:300px}
+#sentence-practice-card #rp-meta{margin-bottom:26px}
+#sentence-practice-card #rp-text{margin-bottom:16px}
+#sentence-practice-card #rp-ko:not(:empty){margin-bottom:28px}
+#sentence-practice-card #rp-status{margin:8px 0 22px}
+#kana-open{font-size:12px;padding:5px 8px;white-space:nowrap;border:1px solid var(--border-color);background:white;color:var(--primary-color)}
+#kana-chart{position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 24px));max-height:90vh;max-height:90dvh;border:1px solid var(--border-color);border-radius:15px;padding:18px;color:var(--text-color);background:white;overflow:auto;box-shadow:0 12px 50px #0003}
+#kana-chart::backdrop{background:#17283d66} .kana-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.kana-head h2{margin:0}.kana-tabs{display:flex;gap:5px;background:#edf2f7;padding:4px;border-radius:8px;margin-bottom:12px}.kana-tabs button{flex:1;background:transparent;color:var(--text-muted);padding:7px 3px;font-size:12px}.kana-tabs button[aria-pressed=true]{background:white;color:var(--primary-color);box-shadow:0 1px 3px #0002}.kana-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.kana-cell{border:1px solid #e2e8f0;border-radius:6px;text-align:center;padding:4px 1px;background:#f8fafc;line-height:1.25}.kana-cell b{font-size:23px;font-weight:500;display:block}.kana-cell small{font-size:11px;color:#64748b}.kana-cell.empty{visibility:hidden}.kana-note{font-size:12px;color:var(--text-muted);margin-top:10px}.kana-grid.yoon{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){#sentence-practice-card .rp-panel .rp-main{padding:18px 10px}#sentence-practice-card #rp-meta{margin-bottom:22px}#sentence-practice-card #rp-ko:not(:empty){margin-bottom:22px}.studio-nav{gap:4px;flex-wrap:wrap}#kana-open{font-size:11px;padding:4px 6px}#kana-chart{padding:12px}}
+</style>
+<script>
+(()=>{
+ if(STUDY_LANG!=='ja')return;
+ const nav=document.querySelector('.studio-nav');if(!nav)return;
+ const open=document.createElement('button');open.type='button';open.id='kana-open';open.textContent='50음도';open.title='일본어 50음도 보기';open.setAttribute('aria-haspopup','dialog');nav.prepend(open);
+ const d=document.createElement('dialog');d.id='kana-chart';d.setAttribute('aria-labelledby','kana-title');d.innerHTML='<div class="kana-head"><h2 id="kana-title">일본어 50음도</h2><button type="button" class="btn-secondary btn-mini" id="kana-close">닫기 ✕</button></div><div class="kana-tabs" aria-label="문자 종류"><button type="button" data-kana="h">히라가나</button><button type="button" data-kana="k">가타카나</button></div><div class="kana-tabs" aria-label="발음 종류"><button type="button" data-group="base">기본 46자</button><button type="button" data-group="voice">탁음·반탁음</button><button type="button" data-group="yoon">요음</button></div><div class="kana-grid" id="kana-grid"></div><p class="kana-note" id="kana-note"></p>';document.body.append(d);
+ const base=[['あ:a','い:i','う:u','え:e','お:o'],['か:ka','き:ki','く:ku','け:ke','こ:ko'],['さ:sa','し:shi','す:su','せ:se','そ:so'],['た:ta','ち:chi','つ:tsu','て:te','と:to'],['な:na','に:ni','ぬ:nu','ね:ne','の:no'],['は:ha','ひ:hi','ふ:fu','へ:he','ほ:ho'],['ま:ma','み:mi','む:mu','め:me','も:mo'],['や:ya','','ゆ:yu','','よ:yo'],['ら:ra','り:ri','る:ru','れ:re','ろ:ro'],['わ:wa','','','','を:wo (o)'],['ん:n','','','','']];
+ const voice=[['が:ga','ぎ:gi','ぐ:gu','げ:ge','ご:go'],['ざ:za','じ:ji','ず:zu','ぜ:ze','ぞ:zo'],['だ:da','ぢ:ji (di)','づ:zu (du)','で:de','ど:do'],['ば:ba','び:bi','ぶ:bu','べ:be','ぼ:bo'],['ぱ:pa','ぴ:pi','ぷ:pu','ぺ:pe','ぽ:po']];
+ const yoon=[['き','ky'],['し','sh'],['ち','ch'],['に','ny'],['ひ','hy'],['み','my'],['り','ry'],['ぎ','gy'],['じ','j'],['び','by'],['ぴ','py']].map(([c,r])=>['ゃ','ゅ','ょ'].map((x,i)=>c+x+':'+r+['a','u','o'][i]));
+ let kana='h',group='base';const grid=d.querySelector('#kana-grid');const convert=t=>kana==='k'?t.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)):t;
+ function paint(){d.querySelectorAll('[data-kana]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kana===kana)));d.querySelectorAll('[data-group]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.group===group)));grid.classList.toggle('yoon',group==='yoon');grid.replaceChildren();for(const item of ({base,voice,yoon}[group]).flat()){const cell=document.createElement('div');cell.className='kana-cell'+(item?'':' empty');if(item){const [c,r]=item.split(':');const b=document.createElement('b'),sm=document.createElement('small');b.textContent=convert(c);sm.textContent=r;cell.append(b,sm);}else cell.setAttribute('aria-hidden','true');grid.append(cell);}d.querySelector('#kana-note').textContent=group==='base'?'현대 일본어 기본 가나 46자 · 로마자 병기. を는 조사에서 o로 발음합니다.':group==='voice'?'탁음과 반탁음 · 괄호는 구별을 위한 대체 로마자 표기입니다.':'작은 ゃ・ゅ・ょ와 결합한 발음입니다.';}
+ d.querySelectorAll('[data-kana]').forEach(b=>b.onclick=()=>{kana=b.dataset.kana;paint();});d.querySelectorAll('[data-group]').forEach(b=>b.onclick=()=>{group=b.dataset.group;paint();});open.onclick=()=>{paint();if(!d.open)d.showModal();};d.querySelector('#kana-close').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});d.addEventListener('close',()=>open.focus());
 })();
 </script>
 </body>
