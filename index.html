@@ -5809,5 +5809,33 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 })();
 </script>
 
+
+<script>
+/* 반복듣기·쉐도잉 재생 중 화면 꺼짐 방지 */
+(()=>{
+ const btn=document.getElementById('rp-play');
+ if(!btn||!('wakeLock' in navigator))return;
+ let lock=null,busy=false;
+ const playing=()=>btn.textContent.includes('일시정지');
+ async function sync(){
+  if(busy)return;busy=true;
+  try{
+   const want=playing()&&document.visibilityState==='visible';
+   if(want&&!lock){
+    lock=await navigator.wakeLock.request('screen');
+    lock.addEventListener('release',()=>{lock=null;});
+   }else if(!want&&lock){
+    const l=lock;lock=null;await l.release();
+   }
+  }catch(e){}
+  busy=false;
+  if(playing()&&document.visibilityState==='visible'&&!lock)return;
+  if(!playing()&&lock)sync();
+ }
+ new MutationObserver(sync).observe(btn,{childList:true,characterData:true,subtree:true});
+ document.addEventListener('visibilitychange',sync);
+})();
+</script>
+    
 </body>
 </html>
