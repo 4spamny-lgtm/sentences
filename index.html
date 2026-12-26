@@ -3445,6 +3445,30 @@ function stopAllAudio() {
     if (audioPlayer) { try { audioPlayer.pause(); } catch (e) {} }
 }
 
+let wakeCtx = null, wakeOsc = null, wakeTimer = null;
+function sleepOutput() {
+    try { if (wakeOsc) wakeOsc.stop(); } catch (e) {}
+    wakeOsc = null;
+}
+async function wakeOutput(ms = 400) {
+    try {
+        wakeCtx = wakeCtx || new (window.AudioContext || window.webkitAudioContext)();
+        let cold = !wakeOsc;
+        if (wakeCtx.state !== 'running') { await wakeCtx.resume(); cold = true; }
+        if (!wakeOsc) {
+            const g = wakeCtx.createGain();
+            g.gain.value = 0.0001;               // 사실상 무음
+            wakeOsc = wakeCtx.createOscillator();
+            wakeOsc.connect(g).connect(wakeCtx.destination);
+            wakeOsc.start();
+        }
+        clearTimeout(wakeTimer);
+        wakeTimer = setTimeout(sleepOutput, 60000); // 1분간 재생 없으면 끔
+        if (cold) await new Promise(r => setTimeout(r, ms));
+    } catch (e) {}
+}
+
+    
 function cloudQuality(name) {
     const n = String(name);
     if (/Chirp3?-?HD|Chirp/i.test(n)) return 5;
@@ -3544,6 +3568,7 @@ async function speakCloud(text, langCode) {
             if (!data.audioContent) throw new Error('빈 응답');
             cloudCache.set(cacheKey, 'data:audio/mp3;base64,' + data.audioContent);
         }
+        await wakeOutput();
         const a = ensureAudio();
         a.src = cloudCache.get(cacheKey);
         await a.play();
@@ -5478,7 +5503,7 @@ else{
  function paint(){const q=rows[pos];el('rp-meta').dataset.source=q?String(q.source):'';el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=repeatSentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
  function select(m){stop();mode=m;panel.dataset.mode=m;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rp===m));original.forEach(e=>{if(e.id==='drill-mode-selector')return;e.style.display=m==='write'?'':'none';});panel.hidden=m==='write';if(m!=='write'){build();status('재생 준비');} }
  tabs.onclick=e=>{const m=e.target.dataset.rp;if(m)select(m);};
- async function playText(text, speed, token){const lang=el('quiz-language').value;const start=performance.now();if(cloudActive()){const g=cloudLang(lang),v=pickCloudVoice(lang),key=(v||g)+'|'+text; if(!cloudCache.has(key)){const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(cloudKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{text},voice:v?{languageCode:g,name:v}:{languageCode:g},audioConfig:{audioEncoding:'MP3',speakingRate:0.9}})});if(!r.ok)throw Error('Google TTS HTTP '+r.status);const d=await r.json();if(!d.audioContent)throw Error('음원 없음');cloudCache.set(key,'data:audio/mp3;base64,'+d.audioContent);}while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return 0;const a=ensureAudio();activeAudio=a;a.src=cloudCache.get(key);a.playbackRate=speed;return await new Promise((resolve,reject)=>{let began=performance.now(),settled=false;const cleanup=()=>{settled=true;a.removeEventListener('ended',end);a.removeEventListener('error',err);a.removeEventListener('playing',begin);cancelPending=null;a.playbackRate=1;};const begin=()=>{began=performance.now();};const end=()=>{const dur=Number.isFinite(a.duration)?a.duration/speed:(performance.now()-began)/1000;cleanup();resolve(dur);};const err=()=>{if(settled)return;cleanup();reject(Error('음원 재생 실패'));};cancelPending=()=>{cleanup();resolve(0);};a.addEventListener('ended',end);a.addEventListener('error',err);a.addEventListener('playing',begin);a.play().catch(err);});}
+ async function playText(text, speed, token){const lang=el('quiz-language').value;const start=performance.now();if(cloudActive()){const g=cloudLang(lang),v=pickCloudVoice(lang),key=(v||g)+'|'+text; if(!cloudCache.has(key)){const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(cloudKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{text},voice:v?{languageCode:g,name:v}:{languageCode:g},audioConfig:{audioEncoding:'MP3',speakingRate:0.9}})});if(!r.ok)throw Error('Google TTS HTTP '+r.status);const d=await r.json();if(!d.audioContent)throw Error('음원 없음');cloudCache.set(key,'data:audio/mp3;base64,'+d.audioContent);}while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return 0;await wakeOutput();if(token!==run)return 0;const a=ensureAudio();activeAudio=a;a.src=cloudCache.get(key);a.playbackRate=speed;return await new Promise((resolve,reject)=>{let began=performance.now(),settled=false;const cleanup=()=>{settled=true;a.removeEventListener('ended',end);a.removeEventListener('error',err);a.removeEventListener('playing',begin);cancelPending=null;a.playbackRate=1;};const begin=()=>{began=performance.now();};const end=()=>{const dur=Number.isFinite(a.duration)?a.duration/speed:(performance.now()-began)/1000;cleanup();resolve(dur);};const err=()=>{if(settled)return;cleanup();reject(Error('음원 재생 실패'));};cancelPending=()=>{cleanup();resolve(0);};a.addEventListener('ended',end);a.addEventListener('error',err);a.addEventListener('playing',begin);a.play().catch(err);});}
  if(!window.speechSynthesis)throw Error('기기 TTS 미지원');return await new Promise((resolve,reject)=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;const voice=pickVoice(lang);if(voice)u.voice=voice;u.rate=0.9*speed;let began=start;const clean=()=>{u.onend=u.onerror=u.onstart=null;cancelPending=null;};cancelPending=()=>{clean();resolve(0);};u.onstart=()=>{began=performance.now();};u.onend=()=>{const d=(performance.now()-began)/1000;clean();resolve(d);};u.onerror=e=>{clean();reject(Error(e.error||'TTS 실패'));};window.speechSynthesis.speak(u);});}
  function wait(sec,token){return new Promise(resolve=>{let remaining=sec*1000,last=performance.now(),timer;const done=()=>{clearInterval(timer);cancelPending=null;resolve();};cancelPending=done;const tick=()=>{const now=performance.now();if(!paused)remaining-=now-last;last=now;const left=remaining/1000;if(paused&&token===run)return;if(token!==run||left<=0){done();return;}status('따라 말하기 · '+left.toFixed(1)+'초');};timer=setInterval(tick,100);tick();});}
  async function play(){if(playing){paused=!paused;if(paused){if(activeAudio)activeAudio.pause();if(window.speechSynthesis)window.speechSynthesis.pause();el('rp-play').textContent='▶ 이어서 재생';status('일시정지');}else{if(activeAudio&&!activeAudio.ended)activeAudio.play().catch(()=>{});if(window.speechSynthesis)window.speechSynthesis.resume();el('rp-play').textContent='Ⅱ 일시정지';status('음성 재생 중');}return;}if(!rows.length)return;stop();if(cloudActive())unlockAudio();const token=++run;playing=true;el('rp-play').textContent='Ⅱ 일시정지';try{while(token===run){const q=rows[pos];paint();store.set(progressKey(),q.key);status('음성 재생 중');const speed=num('rp-speed');const dur=await playText(q.text,speed,token);if(token!==run)return;while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return;if(mode==='shadow')await wait(Math.max(1,dur*num('rp-ratio')),token);if(token!==run)return;rep++;if(rep>=num('rp-repeat')){rep=0;pos++;if(pos>=rows.length){pos=0;round++;if(round>=num('rp-rounds')){round=0;stop();paint();status('학습 완료');return;}}}}}catch(e){if(token===run){stop();status(e.message+' · 다시 재생해 주세요.');}}}
