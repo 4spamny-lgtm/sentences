@@ -4453,7 +4453,7 @@ function spListen(i){speak(audioText(spRows[i]),$('quiz-language').value);}
 function spPass(i){const key=spRows[i].key;spUndoStack.push({key,old:spCount(i)});spCounts[key]=spCount(i)+1;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
 function spUndo(){const item=spUndoStack.pop();if(!item)return;spCounts[item.key]=item.old;store.set(SP_COUNTS,JSON.stringify(spCounts));spRender();}
 function spSavePad(){if(spPadKey)store.set(spPadKey,$('sp-pad').value);}
-function spClear(){if(window.spInkClear && window.spInkClear())return;if($('sp-pad').value&&!confirm('연습장 내용을 지울까요?'))return;$('sp-pad').value='';spSavePad();}
+function spClear(){if(window.spInkClear && window.spInkClear())return;$('sp-pad').value='';spSavePad();}
 (function(){const grip=$('sp-grip'),pad=$('sp-pad-wrap');let y=0,h=0;function resize(n){const max=Math.max(100,$('sentence-practice-card').clientHeight-180);pad.style.flexBasis=Math.min(max,Math.max(100,n))+'px';}grip.addEventListener('pointerdown',e=>{y=e.clientY;h=pad.getBoundingClientRect().height;grip.setPointerCapture(e.pointerId);});grip.addEventListener('pointermove',e=>{if(grip.hasPointerCapture(e.pointerId))resize(h+y-e.clientY);});grip.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();resize(pad.getBoundingClientRect().height+(e.key==='ArrowUp'?15:-15));}});})();
 
 
@@ -5676,7 +5676,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  function finish(){if(pointer!==null){const id=pointer;pointer=null;current=null;if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id);save();}}
  function setMode(next){finish();mode=next;store.set('sw_ink_mode',mode);text.hidden=mode==='hand';area.hidden=mode!=='hand';undo.hidden=eraser.hidden=mode!=='hand';keyboard.setAttribute('aria-pressed',String(mode==='keyboard'));hand.setAttribute('aria-pressed',String(mode==='hand'));if(mode==='hand'){text.blur();resize();}}
  window.spInkLoad=()=>{finish();key=spPadKey+'_ink_v1';const data=store.json(key,'[]');strokes=Array.isArray(data)?data:[];erase=false;eraser.setAttribute('aria-pressed','false');setMode(store.get('sw_ink_mode')==='hand'?'hand':'keyboard');};
- window.spInkClear=()=>{if(mode!=='hand')return false;finish();if(strokes.length&&confirm('손글씨를 모두 지울까요?')){strokes=[];save();paint();}return true;};
+ window.spInkClear=()=>{if(mode!=='hand')return false;finish();if(strokes.length){strokes=[];save();paint();}return true;};
  keyboard.onclick=()=>setMode('keyboard');hand.onclick=()=>setMode('hand');undo.onclick=()=>{finish();strokes.pop();save();paint();};eraser.onclick=()=>{finish();erase=!erase;eraser.setAttribute('aria-pressed',String(erase));};
  function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];}
  canvas.addEventListener('pointerdown',e=>{if(pointer!==null||e.button!==0)return;e.preventDefault();pointer=e.pointerId;canvas.setPointerCapture(pointer);current={erase,points:[point(e)]};strokes.push(current);paint();});
