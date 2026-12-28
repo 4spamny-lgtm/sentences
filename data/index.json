@@ -131,12 +131,37 @@
     {
       "id": "chinese_advanced_500",
       "lang": "zh",
-      "title": "심화 중국어",
+      "title": "중급 중국어",
       "count": 500,
       "path": "zh/chinese_advanced_500.csv",
       "format": "csv",
       "reading": "pinyin"
     },
+
+    {
+      "id": "chinese_hsk6_500",
+      "lang": "zh",
+      "title": "고급 중국어",
+      "count": 500,
+      "path": "zh/chinese_hsk6_500.csv.csv",
+      "format": "csv",
+      "reading": "pinyin"
+    },
+
+    {
+      "id": "chinese_news_300",
+      "lang": "zh",
+      "title": "시사 중국어",
+      "count": 300,
+      "path": "zh/chinese_news_300.csv",
+      "format": "csv",
+      "reading": "pinyin"
+    },
+
+    
+    
+
+    
     {
       "id": "spanish_basic_200",
       "lang": "es",
