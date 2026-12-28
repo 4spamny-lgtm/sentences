@@ -656,7 +656,7 @@
 #rp-wait-options{flex:none}
 .rp-main{min-height:220px;flex:1 0 auto;gap:12px}
 @media(max-width:640px){.rp-top-options{gap:6px 9px}.rp-jump select{flex:1 1 100%;width:100%}.rp-main{padding:14px;min-height:200px}}
-</style><style>.sp-en ruby,#rp-text ruby{ruby-position:over} .sp-en rt,#rp-text rt{font-size:.48em;font-weight:400;color:var(--text-muted);letter-spacing:normal} #rp-text ruby{line-height:1.7}</style></head>
+</style><style>.sp-en ruby,#rp-text ruby{ruby-position:over} .sp-en rt,#rp-text rt{font-size:.48em;font-weight:400;color:var(--text-muted);letter-spacing:normal} #rp-text ruby{line-height:1.7}</style><style>.zh-reading,.zh-hanzi{display:block;width:100%}.zh-reading{font-size:.65em;font-weight:normal;color:var(--text-muted);line-height:1.5;margin-bottom:.15em}.flip-card-back:has(.zh-reading){flex-direction:column}</style></head>
 <body>
 <div class="container">
     <div class="english-portal-heading" style="margin-bottom:20px"><h1 id="app-title" role="button" tabindex="0" onclick="goHome()"
@@ -705,7 +705,7 @@
                 </div>
                 <div class="track-card practice">
                     <h3>🔁 반복연습</h3>
-                    <p class="desc">따라쓰기 · 반복듣기 · 쉐도잉으로 문장을 익힙니다.</p>
+                    <p class="desc">쉐도잉 · 따라쓰기으로 문장을 익힙니다.</p>
                     <div class="action-row"><button class="btn-primary" onclick="openSentencePractice()">반복연습 시작</button></div>
                 </div>
             </div>
@@ -1333,7 +1333,7 @@ function furiganaToHtml(furiganaStr) {
     return html;
 }
 function sentenceHtml(item) {
-    if (STUDY_LANG==='zh' && showFurigana && item && item.furigana) return escapeHtml(item.enDisplay || item.en)+'<br><small style="font-weight:normal;color:var(--text-muted)">'+escapeHtml(item.furigana)+'</small>';
+    if (STUDY_LANG==='zh' && showFurigana && item && item.furigana) return '<span class="zh-reading">'+escapeHtml(item.furigana)+'</span><span class="zh-hanzi">'+escapeHtml(item.enDisplay || item.en)+'</span>';
     if (showFurigana && item && item.furigana && item.furigana.trim()) {
         return item.furigana.replace(/\s+/g, ' ').trim().split(' ').map(furiganaToHtml).join(' ');
     }
@@ -2400,7 +2400,7 @@ function renderFavoritesLibrary() {
             : '';
 
         return `<div class="library-item">
-            <div class="txt"><b>${escapeHtml(f.en)}</b><small>${escapeHtml(f.ko || '(한글 없음)')}</small>${f.furigana ? `<small>${escapeHtml(f.furigana)}</small>` : ''}${f.mission ? `<small>🎯 ${escapeHtml(f.mission)}</small>` : ''}</div>
+            <div class="txt"><b>${STUDY_LANG==='zh' ? sentenceHtml(f) : escapeHtml(f.en)}</b><small>${escapeHtml(f.ko || '(한글 없음)')}</small>${STUDY_LANG!=='zh' && f.furigana ? `<small>${escapeHtml(f.furigana)}</small>` : ''}${f.mission ? `<small>🎯 ${escapeHtml(f.mission)}</small>` : ''}</div>
             <div class="row">
               <button class="btn-ghost btn-mini" type="button" onclick="toggleFavEditor('${escapeHtml(f.id)}')">수정</button>
               <button class="btn-danger btn-mini" type="button" onclick="removeFavoriteById('${escapeHtml(f.id)}')">삭제</button>
@@ -5292,7 +5292,7 @@ else{
  const candidates=()=>Object.values(load()).filter(r=>r&&!r.g&&r.ko&&r.en);
  const filtered=()=>candidates().filter(r=>scope==='all'||(scope==='today'?r.due<=Date.now():r.due>Date.now()));
  function menu(){active=false;stopAllAudio();returnToSetup();$('setup-card').style.display='none';['favorites-card','phrase-library-card','errorlog-card'].forEach(id=>$(id).style.display='none');workspace.style.display='block';paintMenu();window.scrollTo(0,0);}
- function paintMenu(){const all=candidates(),n=all.filter(r=>r.due<=Date.now()).length;const scopes=$('rv-scopes');scopes.replaceChildren();for(const [id,label,count] of [['today','오늘 복습',n],['all','전체 복습',all.length],['future','복습 예정',all.length-n]]){const b=document.createElement('button');b.type='button';b.className=scope===id?'btn-primary':'btn-ghost';b.textContent=label+' ('+count+')';b.onclick=()=>{scope=id;paintMenu();};scopes.append(b);}const tracks=$('rv-tracks');tracks.replaceChildren();for(const [id,label,desc] of [['repeat','반복연습','따라쓰기 · 반복듣기 · 쉐도잉'],['quiz','문제풀기','고르기 · 타이핑 · 순서 맞추기 · 카드'],['free','직접작문','자유작문 · 원문 비교 · 핵심표현']]){const c=document.createElement('div');c.className='track-card';const h=document.createElement('h3');h.textContent=label;const p=document.createElement('p');p.className='desc';p.textContent=desc;const b=document.createElement('button');b.className='btn-primary';b.textContent=label+' 시작';b.disabled=!filtered().length;b.onclick=()=>start(id);c.append(h,p,b);tracks.append(c);}}
+ function paintMenu(){const all=candidates(),n=all.filter(r=>r.due<=Date.now()).length;const scopes=$('rv-scopes');scopes.replaceChildren();for(const [id,label,count] of [['today','오늘 복습',n],['all','전체 복습',all.length],['future','복습 예정',all.length-n]]){const b=document.createElement('button');b.type='button';b.className=scope===id?'btn-primary':'btn-ghost';b.textContent=label+' ('+count+')';b.onclick=()=>{scope=id;paintMenu();};scopes.append(b);}const tracks=$('rv-tracks');tracks.replaceChildren();for(const [id,label,desc] of [['repeat','반복연습','쉐도잉 · 따라쓰기'],['quiz','문제풀기','고르기 · 타이핑 · 순서 맞추기 · 카드'],['free','직접작문','자유작문 · 원문 비교 · 핵심표현']]){const c=document.createElement('div');c.className='track-card';const h=document.createElement('h3');h.textContent=label;const p=document.createElement('p');p.className='desc';p.textContent=desc;const b=document.createElement('button');b.className='btn-primary';b.textContent=label+' 시작';b.disabled=!filtered().length;b.onclick=()=>start(id);c.append(h,p,b);tracks.append(c);}}
  $('rv-home').onclick=()=>returnToSetup();
 
 
@@ -5452,10 +5452,10 @@ else{
 (()=>{
  const card=$('sentence-practice-card'); if(!card)return;
  const original=[...card.children].filter(e=>!e.classList.contains('sp-head'));
- const tabs=document.createElement('div');tabs.className='rp-tabs';tabs.innerHTML='<button data-rp="write">따라쓰기</button><button data-rp="listen">반복듣기</button><button data-rp="shadow">쉐도잉</button>';
+ const tabs=document.createElement('div');tabs.className='rp-tabs';tabs.innerHTML='<button data-rp="shadow">쉐도잉</button><button data-rp="write">따라쓰기</button>';
  card.querySelector('.sp-head').after(tabs);
- const panel=document.createElement('section');panel.className='rp-panel';panel.hidden=true;panel.innerHTML=`<div class="rp-options rp-top-options"><label>문장 반복 <select id="rp-repeat">${[1,2,3,5,10].map(n=>`<option>${n}</option>`).join('')}</select></label><label>전체 반복 <select id="rp-rounds">${[1,2,3,5,10].map(n=>`<option>${n}</option>`).join('')}</select></label><label>배속 <select id="rp-speed">${[0.6,0.8,1,1.2,1.5].map(n=>`<option>${n}</option>`).join('')}</select></label><label>순서 <select id="rp-order"><option value="sequential">순차</option><option value="random">랜덤</option></select></label><label><input id="rp-hide" type="checkbox"> 원문 숨기기</label><label><input id="rp-ko-hide" type="checkbox"> 해석 숨기기</label><label id="rp-wait-options" hidden>재생시간 × <select id="rp-ratio">${[1,1.2,1.5,2,3].map(n=>`<option>${n}</option>`).join('')}</select></label></div><div class="rp-jump"><label for="rp-jump-number">번호 이동</label><input id="rp-jump-number" type="number" min="1" step="1" inputmode="numeric" placeholder="번호" aria-label="이동할 재생 문장 번호"><span id="rp-jump-total" class="desc"></span><button type="button" id="rp-jump-btn" class="btn-secondary btn-mini">이동</button><select id="rp-jump-list" aria-label="문장 목록에서 선택"><option value="">문장 목록에서 선택</option></select></div><div class="rp-main"><div id="rp-meta" class="desc"></div><div id="rp-text"></div><div id="rp-ko"></div><div id="rp-status" role="status" aria-live="polite">재생 준비</div><div class="rp-controls"><button id="rp-prev" class="btn-secondary">◀ 이전</button><button id="rp-play" class="btn-primary">▶ 재생</button><button id="rp-stop" class="btn-secondary">■ 정지</button><button id="rp-next" class="btn-secondary">다음 ▶</button></div></div>`;card.append(panel);
- let mode='write', rows=[],pos=0,run=0,playing=false,paused=false,rep=0,round=0,cancelPending=null,activeAudio=null;
+ const panel=document.createElement('section');panel.className='rp-panel';panel.hidden=true;panel.innerHTML=`<div class="rp-options rp-top-options"><label>문장 반복 <select id="rp-repeat">${[1,2,3,5,10].map(n=>`<option>${n}</option>`).join('')}</select></label><label>전체 반복 <select id="rp-rounds">${[1,2,3,5,10].map(n=>`<option>${n}</option>`).join('')}</select></label><label>배속 <select id="rp-speed">${[0.6,0.8,1,1.2,1.5].map(n=>`<option>${n}</option>`).join('')}</select></label><label>순서 <select id="rp-order"><option value="sequential">순차</option><option value="random">랜덤</option></select></label><label><input id="rp-hide" type="checkbox"> 원문 숨기기</label><label><input id="rp-ko-hide" type="checkbox"> 해석 숨기기</label><label id="rp-wait-options" hidden>따라 말하기 대기시간 <select id="rp-ratio" title="음성 재생시간에 곱하는 대기시간 배율"><option value="0">0 (반복듣기)</option>${[1,1.2,1.5,2,3].map(n=>`<option value="${n}">× ${n}</option>`).join('')}</select></label></div><div class="rp-jump"><label for="rp-jump-number">번호 이동</label><input id="rp-jump-number" type="number" min="1" step="1" inputmode="numeric" placeholder="번호" aria-label="이동할 재생 문장 번호"><span id="rp-jump-total" class="desc"></span><button type="button" id="rp-jump-btn" class="btn-secondary btn-mini">이동</button><select id="rp-jump-list" aria-label="문장 목록에서 선택"><option value="">문장 목록에서 선택</option></select></div><div class="rp-main"><div id="rp-meta" class="desc"></div><div id="rp-text"></div><div id="rp-ko"></div><div id="rp-status" role="status" aria-live="polite">재생 준비</div><div class="rp-controls"><button id="rp-prev" class="btn-secondary">◀ 이전</button><button id="rp-play" class="btn-primary">▶ 재생</button><button id="rp-stop" class="btn-secondary">■ 정지</button><button id="rp-next" class="btn-secondary">다음 ▶</button></div></div>`;card.append(panel);
+ let mode='shadow', rows=[],pos=0,run=0,playing=false,paused=false,rep=0,round=0,cancelPending=null,activeAudio=null;
  const el=id=>$(id), val=id=>el(id).value, num=id=>Number(val(id)), status=t=>{const e=el('rp-status');e.textContent=t;e.dataset.state=t==='음성 재생 중'?'playing':t.startsWith('따라 말하기 ·')?'speaking':t.includes('일시정지')?'paused':t==='학습 완료'?'complete':t==='정지'?'stopped':'ready';};
  const ids=['repeat','rounds','speed','ratio','order','hide','ko-hide'];
  for(const k of ids){const e=el('rp-'+k),saved=store.get('sw_rp_'+k);if(e.type==='checkbox')e.checked=saved==='1';else if(saved!==null&&saved!==undefined&&saved!=='')e.value=saved;else if(k==='repeat')e.value='3';else if(k==='ratio')e.value='1.5';else if(k==='speed')e.value='1';e.addEventListener('change',()=>{store.set('sw_rp_'+k,e.type==='checkbox'?(e.checked?'1':'0'):e.value);if(k==='order'){stop();build();}else if(k==='hide'||k==='ko-hide')buildJump();paint();});}
@@ -5483,7 +5483,7 @@ else{
    catch{kos=(q.ko.match(/[^.!?]+[.!?]*/g)||[q.ko]).map(s=>s.trim()).filter(Boolean);}
    if(kos.length!==parts.length){parts=[text];kos=[q.ko];}
   }
-  const displays=repeatDisplayParts(q,parts.length,lang);for(const [i,t] of parts.entries())rows.push({text:t,display:{...displays[i],en:displays[i]?.en||t},ko:kos[i],key:q.key+'|'+t,source:q.number,part:i+1,parts:parts.length});}if(val('rp-order')==='random')shuffleInPlace(rows);pos=0;rep=0;round=0;const saved=store.get(progressKey());const at=rows.findIndex(q=>q.key===saved);if(at>=0)pos=at;buildJump();paint();}
+  const displays=repeatDisplayParts(q,parts.length,lang);for(const [i,t] of parts.entries())rows.push({text:t,display:{...displays[i],en:displays[i]?.en||t},ko:kos[i],key:q.key+'|'+t,source:q.number,part:i+1,parts:parts.length});}if(val('rp-order')==='random')shuffleInPlace(rows);pos=0;rep=0;round=0;const saved=store.get(progressKey())||store.get('sw_rp_position_listen_'+fingerprintOf(spRows,'data'));const at=rows.findIndex(q=>q.key===saved);if(at>=0)pos=at;buildJump();paint();}
  window.swJumpRepeatSource=function(n){const i=rows.findIndex(q=>q.source===n);if(i<0)return false;jumpTo(i+1);return true;};
  function buildJump(){const input=el('rp-jump-number'),list=el('rp-jump-list');input.max=String(rows.length);input.value='';input.disabled=!rows.length;el('rp-jump-btn').disabled=!rows.length;list.disabled=!rows.length;el('rp-jump-total').textContent='/ '+rows.length;list.replaceChildren(new Option('문장 목록에서 선택',''));rows.forEach((q,i)=>{const source='원본 '+q.source+(q.parts>1?'-'+q.part:'');const preview=el('rp-hide').checked?(el('rp-ko-hide').checked?'':q.ko):q.text;list.add(new Option(`${i+1}. [${source}] ${preview.slice(0,100)}`,String(i+1)));});}
  function jumpTo(value){const n=Number(value);if(!Number.isInteger(n)||n<1||n>rows.length){status('1~'+rows.length+' 사이의 문장 번호를 입력해 주세요.');return;}const resume=playing;stop();pos=n-1;rep=0;round=0;el('rp-jump-number').value='';el('rp-jump-list').value='';store.set(progressKey(),rows[pos].key);paint();status(n+'번 문장으로 이동');if(resume)play();}
@@ -5502,15 +5502,15 @@ else{
  function progressKey(){return 'sw_rp_position_'+mode+'_'+fingerprintOf(spRows,'data');}
  function paint(){const q=rows[pos];el('rp-meta').dataset.source=q?String(q.source):'';el('rp-meta').textContent=`문장 ${rows.length?pos+1:0} / ${rows.length}${q?' (원본 '+q.source+(q.parts>1?'-'+q.part:'')+')':''} · 반복 ${Math.min(rep+1,num('rp-repeat'))} / ${num('rp-repeat')} · 전체 ${Math.min(round+1,num('rp-rounds'))} / ${num('rp-rounds')}`;if(el('rp-hide').checked)el('rp-text').textContent='••••••••••';else if(q)el('rp-text').innerHTML=repeatSentenceHtml(q.display);else el('rp-text').textContent='연습할 문장이 없습니다.';el('rp-ko').textContent=el('rp-ko-hide').checked?'':q?.ko||'';el('rp-wait-options').hidden=mode!=='shadow';}
  function select(m){stop();mode=m;panel.dataset.mode=m;tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.rp===m));original.forEach(e=>{if(e.id==='drill-mode-selector')return;e.style.display=m==='write'?'':'none';});panel.hidden=m==='write';if(m!=='write'){build();status('재생 준비');} }
- tabs.onclick=e=>{const m=e.target.dataset.rp;if(m)select(m);};
+ tabs.onclick=e=>{const m=e.target.closest('button[data-rp]')?.dataset.rp;if(m)select(m);};
  async function playText(text, speed, token){const lang=el('quiz-language').value;const start=performance.now();if(cloudActive()){const g=cloudLang(lang),v=pickCloudVoice(lang),key=(v||g)+'|'+text; if(!cloudCache.has(key)){const r=await fetch('https://texttospeech.googleapis.com/v1/text:synthesize?key='+encodeURIComponent(cloudKey()),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({input:{text},voice:v?{languageCode:g,name:v}:{languageCode:g},audioConfig:{audioEncoding:'MP3',speakingRate:0.9}})});if(!r.ok)throw Error('Google TTS HTTP '+r.status);const d=await r.json();if(!d.audioContent)throw Error('음원 없음');cloudCache.set(key,'data:audio/mp3;base64,'+d.audioContent);}while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return 0;await wakeOutput();if(token!==run)return 0;const a=ensureAudio();activeAudio=a;a.src=cloudCache.get(key);a.playbackRate=speed;return await new Promise((resolve,reject)=>{let began=performance.now(),settled=false;const cleanup=()=>{settled=true;a.removeEventListener('ended',end);a.removeEventListener('error',err);a.removeEventListener('playing',begin);cancelPending=null;a.playbackRate=1;};const begin=()=>{began=performance.now();};const end=()=>{const dur=Number.isFinite(a.duration)?a.duration/speed:(performance.now()-began)/1000;cleanup();resolve(dur);};const err=()=>{if(settled)return;cleanup();reject(Error('음원 재생 실패'));};cancelPending=()=>{cleanup();resolve(0);};a.addEventListener('ended',end);a.addEventListener('error',err);a.addEventListener('playing',begin);a.play().catch(err);});}
  if(!window.speechSynthesis)throw Error('기기 TTS 미지원');return await new Promise((resolve,reject)=>{const u=new SpeechSynthesisUtterance(text);u.lang=lang;const voice=pickVoice(lang);if(voice)u.voice=voice;u.rate=0.9*speed;let began=start;const clean=()=>{u.onend=u.onerror=u.onstart=null;cancelPending=null;};cancelPending=()=>{clean();resolve(0);};u.onstart=()=>{began=performance.now();};u.onend=()=>{const d=(performance.now()-began)/1000;clean();resolve(d);};u.onerror=e=>{clean();reject(Error(e.error||'TTS 실패'));};window.speechSynthesis.speak(u);});}
  function wait(sec,token){return new Promise(resolve=>{let remaining=sec*1000,last=performance.now(),timer;const done=()=>{clearInterval(timer);cancelPending=null;resolve();};cancelPending=done;const tick=()=>{const now=performance.now();if(!paused)remaining-=now-last;last=now;const left=remaining/1000;if(paused&&token===run)return;if(token!==run||left<=0){done();return;}status('따라 말하기 · '+left.toFixed(1)+'초');};timer=setInterval(tick,100);tick();});}
- async function play(){if(playing){paused=!paused;if(paused){if(activeAudio)activeAudio.pause();if(window.speechSynthesis)window.speechSynthesis.pause();el('rp-play').textContent='▶ 이어서 재생';status('일시정지');}else{if(activeAudio&&!activeAudio.ended)activeAudio.play().catch(()=>{});if(window.speechSynthesis)window.speechSynthesis.resume();el('rp-play').textContent='Ⅱ 일시정지';status('음성 재생 중');}return;}if(!rows.length)return;stop();if(cloudActive())unlockAudio();const token=++run;playing=true;el('rp-play').textContent='Ⅱ 일시정지';try{while(token===run){const q=rows[pos];paint();store.set(progressKey(),q.key);status('음성 재생 중');const speed=num('rp-speed');const dur=await playText(q.text,speed,token);if(token!==run)return;while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return;if(mode==='shadow')await wait(Math.max(1,dur*num('rp-ratio')),token);if(token!==run)return;rep++;if(rep>=num('rp-repeat')){rep=0;pos++;if(pos>=rows.length){pos=0;round++;if(round>=num('rp-rounds')){round=0;stop();paint();status('학습 완료');return;}}}}}catch(e){if(token===run){stop();status(e.message+' · 다시 재생해 주세요.');}}}
+ async function play(){if(playing){paused=!paused;if(paused){if(activeAudio)activeAudio.pause();if(window.speechSynthesis)window.speechSynthesis.pause();el('rp-play').textContent='▶ 이어서 재생';status('일시정지');}else{if(activeAudio&&!activeAudio.ended)activeAudio.play().catch(()=>{});if(window.speechSynthesis)window.speechSynthesis.resume();el('rp-play').textContent='Ⅱ 일시정지';status('음성 재생 중');}return;}if(!rows.length)return;stop();if(cloudActive())unlockAudio();const token=++run;playing=true;el('rp-play').textContent='Ⅱ 일시정지';try{while(token===run){const q=rows[pos];paint();store.set(progressKey(),q.key);status('음성 재생 중');const speed=num('rp-speed');const dur=await playText(q.text,speed,token);if(token!==run)return;while(paused&&token===run)await new Promise(r=>setTimeout(r,60));if(token!==run)return;if(mode==='shadow'&&num('rp-ratio')>0)await wait(Math.max(1,dur*num('rp-ratio')),token);if(token!==run)return;rep++;if(rep>=num('rp-repeat')){rep=0;pos++;if(pos>=rows.length){pos=0;round++;if(round>=num('rp-rounds')){round=0;stop();paint();status('학습 완료');return;}}}}}catch(e){if(token===run){stop();status(e.message+' · 다시 재생해 주세요.');}}}
  el('rp-play').onclick=play;el('rp-stop').onclick=()=>{stop();rep=0;round=0;paint();status('정지');};for(const [id,d] of [['rp-prev',-1],['rp-next',1]])el(id).onclick=()=>{stop();pos=Math.max(0,Math.min(rows.length-1,pos+d));rep=0;paint();if(rows[pos])store.set(progressKey(),rows[pos].key);status('재생 준비');};
  const shortcuts=document.createElement('p');shortcuts.className='desc';shortcuts.style.textAlign='center';shortcuts.textContent='Space 재생·일시정지 · ← → 문장 이동 · R 처음부터 · Esc 중지';panel.append(shortcuts);
  document.addEventListener('keydown',e=>{if(card.hidden||panel.hidden||mode==='write'||e.repeat||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target.closest('input,textarea,select,[contenteditable=true]'))return;const k=e.key.toLowerCase();if(![' ','arrowleft','arrowright','r','escape'].includes(k))return;e.preventDefault();if(k===' ')play();else if(k==='arrowleft')el('rp-prev').click();else if(k==='arrowright')el('rp-next').click();else if(k==='escape')el('rp-stop').click();else{stop();rep=0;paint();play();}});
- new MutationObserver(()=>{if(card.hidden){stop();select('write');}else select('write');}).observe(card,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();status('화면 전환으로 일시정지');}});select('write');
+ new MutationObserver(()=>{if(card.hidden){stop();}else select('shadow');}).observe(card,{attributes:true,attributeFilter:['hidden']});document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();status('화면 전환으로 일시정지');}});select('shadow');
 })();
 
 </script>
@@ -5619,7 +5619,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  const paths={repeat:'<path d="m17 2 4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4m14-1v2a3 3 0 0 1-3 3H3"/>',quiz:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m7 9 1 1 2-2m3 1h4m-10 5 1 1 2-2m3 1h4"/>',free:'<path d="m13 6 5 5M4 20l5-1L21 7l-5-5L4 14z"/>',keyboard:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h1m3 0h1m3 0h1m3 0h1M6 13h1m3 0h1m3 0h1m3 0h1M8 16h8"/>',headphones:'<path d="M3 14v-3a9 9 0 0 1 18 0v3"/><rect x="3" y="12" width="5" height="8" rx="2"/><rect x="16" y="12" width="5" height="8" rx="2"/>',mic:'<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-3 0h6"/>',click:'<path d="m5 3 14 11-7 1-3 6z"/>',flash:'<rect x="5" y="3" width="16" height="15" rx="2"/><path d="M3 7v14h14M9 8h8m-8 4h5"/>'};
  function add(b,k){if(!b||b.querySelector('svg.nav-icon'))return;b.insertAdjacentHTML('afterbegin','<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[k]+'</svg>');}
  [...bar.querySelectorAll('.hn-main button')].forEach((b,i)=>{const k=['repeat','quiz','free'][i];b.dataset.section=k;add(b,k);});
- for(const [mode,k] of [['write','keyboard'],['listen','headphones'],['shadow','mic']])add(bar.querySelector('[data-rp="'+mode+'"]'),k);
+ for(const [mode,k] of [['shadow','mic'],['write','keyboard']])add(bar.querySelector('[data-rp="'+mode+'"]'),k);
  for(const [id,k] of [['mode-choice-btn','quiz'],['mode-write-btn','keyboard'],['mode-click-btn','click'],['mode-flash-btn','flash']])add(document.getElementById(id),k);
 })();
 </script>
@@ -5885,7 +5885,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 /* 메인 "계속 학습": 문제풀기·직접작문·반복연습을 한 목록으로, 길게 누르면 삭제 */
 (()=>{
  const KEY='sw_rp_recent_v1',MAX=4;
- const RP={write:'따라쓰기',listen:'반복듣기',shadow:'쉐도잉'};
+ const RP={write:'따라쓰기',listen:'쉐도잉',shadow:'쉐도잉'};
  const QUIZ={choice:'고르기',write:'타이핑',click:'순서맞추기',flash:'카드',free:'직접작문'};
  const card=$('sentence-practice-card'),panel=card&&card.querySelector('.rp-panel'),meta=$('rp-meta'),stat=$('rp-status');
  if(!card||!panel||!meta||!stat)return;
@@ -5897,7 +5897,7 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  /* 반복듣기·쉐도잉: 지금 몇 번째 문장인지 기록. 끝까지 마치면 목록에서 뺀다 */
  function note(){
   if(card.hidden||panel.hidden||swPracticeOrigin!=='data')return;
-  const mode=panel.dataset.mode;if(mode!=='listen'&&mode!=='shadow')return;
+  const mode=panel.dataset.mode;if(mode!=='shadow')return;
   const id=libActive||'';
   if(stat.dataset.state==='complete'){if(last==='done')return;last='done';const db=load();delete db[id];save(db);return;}
   const m=meta.textContent.match(/문장 (\d+) \/ (\d+)/);if(!m||m[2]==='0')return;
@@ -5939,8 +5939,8 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
   if(libBusy)return alert('학습자료를 불러오는 중입니다.');
   if(id&&id!==libActive&&!(await libSelect(id)))return;
   openSentencePractice();
-  if(card.hidden||rec.mode==='write')return;
-  setTimeout(()=>{const b=document.querySelector('.rp-tabs [data-rp="'+rec.mode+'"]');if(b)b.click();},0);
+  if(card.hidden)return;
+  setTimeout(()=>{if(rec.mode==='listen'){const ratio=$('rp-ratio');ratio.value='0';ratio.dispatchEvent(new Event('change'));}const b=document.querySelector('.rp-tabs [data-rp="'+(rec.mode==='write'?'write':'shadow')+'"]');if(b)b.click();if(rec.mode==='listen'&&rec.pos)$('rp-jump-number').value=String(rec.pos),$('rp-jump-btn').click();},0);
  }
 
  function make(it){
