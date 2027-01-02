@@ -6038,7 +6038,22 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  new MutationObserver(sync).observe(area,{attributes:true,attributeFilter:['hidden']});sync();
 })();
 </script>
-
+<script>
+/* 손글씨: 애플펜슬을 쓰면 손바닥·손가락 터치는 무시 */
+(()=>{
+ const area=$('ink-area'),undo=$('ink-undo');if(!area||!undo)return;
+ let pen=false,active=null,type='';
+ area.addEventListener('pointerdown',e=>{
+  if(e.button!==0)return;
+  if(e.pointerType==='pen'){
+   pen=true;
+   if(active!==null&&type==='touch'){undo.click();active=null;}   /* 먼저 닿은 손바닥 자국 지우기 */
+  }else if(pen&&e.pointerType==='touch'){e.stopPropagation();e.preventDefault();return;}
+  if(active===null){active=e.pointerId;type=e.pointerType;}
+ },true);
+ for(const ev of ['pointerup','pointercancel'])area.addEventListener(ev,e=>{if(e.pointerId===active)active=null;},true);
+})();
+</script>
 
 
 
