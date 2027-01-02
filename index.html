@@ -5881,10 +5881,12 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 <style>
 #setup-card .sw-others button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 </style>
+
+
 <script>
 /* 메인 "계속 학습": 문제풀기·직접작문·반복연습을 한 목록으로, 길게 누르면 삭제 */
 (()=>{
- const KEY='sw_rp_recent_v1',MAX=4;
+ const KEY='sw_rp_recent_v1',TAB='sw_rp_last_tab',MAX=4;
  const RP={write:'따라쓰기',listen:'쉐도잉',shadow:'쉐도잉'};
  const QUIZ={choice:'고르기',write:'타이핑',click:'순서맞추기',flash:'카드',free:'직접작문'};
  const card=$('sentence-practice-card'),panel=card&&card.querySelector('.rp-panel'),meta=$('rp-meta'),stat=$('rp-status');
@@ -5892,28 +5894,48 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  const load=()=>{const d=store.json(KEY,'{}');return d&&typeof d==='object'&&!Array.isArray(d)?d:{};};
  const save=d=>store.set(KEY,JSON.stringify(d));
  const title=()=>currentCsvName||'문장 데이터';
- let last='';
+ let last='',lastW=0;
 
- /* 반복듣기·쉐도잉: 지금 몇 번째 문장인지 기록. 끝까지 마치면 목록에서 뺀다 */
+ /* 쉐도잉: 실제로 재생했을 때만 기록. 끝까지 마치면 목록에서 뺀다 */
  function note(){
   if(card.hidden||panel.hidden||swPracticeOrigin!=='data')return;
   const mode=panel.dataset.mode;if(mode!=='shadow')return;
-  const id=libActive||'';
-  if(stat.dataset.state==='complete'){if(last==='done')return;last='done';const db=load();delete db[id];save(db);return;}
+  const id=libActive||'',state=stat.dataset.state,db=load();
+  if(state==='complete'){if(last==='done')return;last='done';delete db[id];save(db);return;}
+  const has=db[id]&&db[id].mode!=='write';
+  if(!has&&state!=='playing'&&state!=='speaking')return;
   const m=meta.textContent.match(/문장 (\d+) \/ (\d+)/);if(!m||m[2]==='0')return;
   const sig=[id,mode,m[1],m[2]].join('|');if(sig===last)return;last=sig;
-  const db=load();db[id]={mode,pos:Number(m[1]),total:Number(m[2]),at:Date.now(),title:title()};save(db);
+  db[id]={mode,pos:Number(m[1]),total:Number(m[2]),at:Date.now(),title:title()};save(db);
  }
  new MutationObserver(note).observe(meta,{childList:true,characterData:true,subtree:true});
  new MutationObserver(note).observe(stat,{attributes:true,attributeFilter:['data-state']});
 
- /* 따라쓰기: Pass를 누르면 기록 */
- const oldPass=spPass;
- spPass=function(...a){
-  const r=oldPass.apply(this,a);
-  try{if(swPracticeOrigin==='data'){const db=load();db[libActive||'']={mode:'write',at:Date.now(),title:title()};save(db);last='';}}catch(e){}
-  return r;
- };
+ /* 따라쓰기: 쉐도잉과 다른 칸에 기록. Pass · 키보드 입력 · 손글씨 모두 기록한다 */
+ function noteWrite(force){
+  try{
+   if(card.hidden||!panel.hidden||swPracticeOrigin!=='data')return;
+   const now=Date.now();if(!force&&now-lastW<15000)return;lastW=now;
+   const id=libActive||'',t=Number($('sp-target').value)||1,db=load();
+   if(db[id]&&db[id].mode==='write')delete db[id];      /* 예전 방식 기록 정리 */
+   db[id+'|write']={mode:'write',pos:spRows.filter((_,i)=>spCount(i)>=t).length,total:spRows.length,at:now,title:title()};
+   save(db);
+  }catch(e){}
+ }
+ const oldPass=spPass;spPass=function(...a){const r=oldPass.apply(this,a);noteWrite(true);return r;};
+ const oldUndo=spUndo;spUndo=function(...a){const r=oldUndo.apply(this,a);noteWrite(true);return r;};
+ $('sp-pad').addEventListener('input',()=>noteWrite(false));
+ $('ink-canvas').addEventListener('pointerup',()=>noteWrite(false));
+
+ /* 마지막에 쓰던 탭(쉐도잉/따라쓰기)을 기억했다가 다시 열 때 그 탭으로 */
+ const tabs=document.querySelector('.rp-tabs');
+ if(tabs){
+  tabs.addEventListener('click',e=>{const b=e.target.closest('button[data-rp]');if(b&&e.isTrusted)store.set(TAB,b.dataset.rp);});
+  new MutationObserver(()=>{
+   if(card.hidden||store.get(TAB)!=='write')return;
+   const b=tabs.querySelector('[data-rp="write"]');if(b)b.click();
+  }).observe(card,{attributes:true,attributeFilter:['hidden']});
+ }
 
  /* 문제풀기·직접작문 기록 */
  function quizItems(){
@@ -5971,11 +5993,13 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
     items.push({at:p.at||0,text:mode+' '+p.index+'/'+p.total+' · '+quizName(t),run:()=>goQuiz(t),
      del:()=>clearProgress(t.src,p.fp),msg:'이 진행 기록을 지울까요?\n다음에는 처음부터 시작합니다.'});
    }
-   for(const [id,r] of Object.entries(load())){
-    if(!r||!RP[r.mode]||(id&&!libEntry(id)))continue;
+   for(const [k,r] of Object.entries(load())){
+    if(!r||!RP[r.mode])continue;
+    const id=k.replace(/\|write$/,'');
+    if(id&&!libEntry(id))continue;
     const e=id?libEntry(id):null;
-    items.push({at:r.at||0,text:RP[r.mode]+(r.pos?' '+r.pos+'/'+r.total:'')+' · '+(e?e.title:r.title||'문장 데이터'),run:()=>goRepeat(id,r),
-     del:()=>{const db=load();delete db[id];save(db);last='';},msg:'이 반복연습 기록을 목록에서 지울까요?'});
+    items.push({at:r.at||0,text:RP[r.mode]+(r.total?' '+(r.pos||0)+'/'+r.total:'')+' · '+(e?e.title:r.title||'문장 데이터'),run:()=>goRepeat(id,r),
+     del:()=>{const db=load();delete db[k];save(db);last='';},msg:'이 반복연습 기록을 목록에서 지울까요?'});
    }
    items.sort((a,b)=>b.at-a.at);
    box.replaceChildren(...items.slice(0,MAX).map(make));
@@ -5989,9 +6013,40 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
  draw();
 })();
 </script>
+
+
     
 <style>button[hidden]{display:none!important}.rv-scope{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 18px}.rv-review-controls:not(.rv-expanded) button:is([data-grade="again"],[data-grade="hard"],[data-grade="good"]){display:none!important}.rv-review-controls.rv-expanded button[data-grade="evaluate"]{display:none}.rv-review-controls button[data-grade="next"]{background:var(--primary-color);color:white}.rv-review-controls button[data-grade="evaluate"]{background:#f3eff7;color:var(--purple);border:1px solid #d8c6e6}</style>
 <script>
 (()=>{const b=document.createElement('button');b.className='btn-ghost btn-mini';b.textContent='복습 홈';b.onclick=()=>{if(confirm('복습 홈으로 돌아갈까요? 완료한 평가는 저장됩니다.'))window.swReviewMenu();};const head=$('study-card').querySelector('.quiz-header');head.append(b);const p=b.cloneNode(true);p.onclick=b.onclick;$('sentence-practice-card').querySelector('.sp-head').append(p);function paint(){b.hidden=progressSource!=='review'||$('study-card').style.display==='none';p.hidden=swPracticeOrigin!=='review'||$('sentence-practice-card').hidden;}const f=syncModeUI;syncModeUI=function(...a){const x=f.apply(this,a);paint();return x;};new MutationObserver(paint).observe($('sentence-practice-card'),{attributes:true,attributeFilter:['hidden']});paint();})();
-</script></body>
+</script>
+
+
+<style>
+#sp-pad-wrap,#sp-pad-wrap *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#sp-pad{-webkit-user-select:text;user-select:text}
+#sentence-practice-card.ink-on{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+</style>
+<script>
+/* 손글씨 중 iOS 글자 선택(복사/찾아보기 메뉴) 방지 */
+(()=>{
+ const canvas=$('ink-canvas'),area=$('ink-area'),card=$('sentence-practice-card');
+ if(!canvas||!area||!card)return;
+ for(const ev of ['touchstart','touchmove','touchend'])canvas.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+ canvas.addEventListener('pointerdown',()=>{const s=window.getSelection();if(s&&!s.isCollapsed)s.removeAllRanges();},true);
+ const sync=()=>card.classList.toggle('ink-on',!area.hidden);
+ new MutationObserver(sync).observe(area,{attributes:true,attributeFilter:['hidden']});sync();
+})();
+</script>
+
+
+
+
+
+
+
+
+
+
+</body>
 </html>
