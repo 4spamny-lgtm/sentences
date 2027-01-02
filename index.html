@@ -6055,6 +6055,21 @@ body.sp-open #sentence-practice-card { height:calc(100dvh - 156px); }
 })();
 </script>
 
+    <style>
+#sentence-practice-card .sp-en{font-size:17px}
+#sentence-practice-card .sp-ko{font-size:13px}
+@media(max-width:640px){
+ #sentence-practice-card .sp-en{font-size:16px}
+ #sentence-practice-card .sp-ko{font-size:12px}
+}
+</style>
+<script>
+/* 따라쓰기: Clear 버튼을 "획 취소" 왼쪽으로 */
+(()=>{
+ const clear=document.querySelector('#sp-pad-wrap button[onclick="spClear()"]'),undo=$('ink-undo');
+ if(clear&&undo)undo.before(clear);
+})();
+</script>
 
 
 
